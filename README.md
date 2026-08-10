@@ -8,7 +8,7 @@ Unlike my earlier projects, this prototype was developed with a strong emphasis 
 
 ## 🎮 Core Concept
 
-The game revolves around momentum-based movement using push and pull mechanics on metal objects and thrown anchors, combined with precise ground movement and controlled air adjustments.
+The game revolves around momentum-based movement using magnetic push and pull mechanics on metal objects and thrown anchors, combined with precise ground movement and controlled air adjustments.
 
 ---
 
