@@ -38,11 +38,13 @@ public class InputManager : MonoBehaviour
     private void SlidePerformed(InputAction.CallbackContext context)
     {
         OnSlideActionStarted?.Invoke();
+        Debug.Log("Slide action started");
     }
 
     private void SlideCanceled(InputAction.CallbackContext context)
     {
         OnSlideActionStopped?.Invoke();
+        Debug.Log("Slide action stopped!");
     }
 
     public Vector2 GetMovementVectorNormalized()

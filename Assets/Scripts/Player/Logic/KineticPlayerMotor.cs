@@ -53,9 +53,6 @@ public class KineticPlayerMotor : MonoBehaviour, IResettable
     [SerializeField] private float mouseSensitivity = 2f;
     [SerializeField] private float maxPitch = 89f;
 
-    [Header("Crouch / Slide Input")]
-    [SerializeField] private KeyCode slideKey = KeyCode.LeftAlt;
-
     [Header("Slide")]
     [SerializeField] private float minSlideSpeed = 8f;
     [Tooltip("Instant speed added along slide direction when slide starts.")]
@@ -133,6 +130,7 @@ public class KineticPlayerMotor : MonoBehaviour, IResettable
 
     private Rigidbody _rb;
     private CapsuleCollider _capsule;
+    private InputManager _inputManager;
 
     
     private void Awake()
@@ -174,23 +172,54 @@ public class KineticPlayerMotor : MonoBehaviour, IResettable
 
     private void Start()
     {
+        SubscribeToInput();
         CaptureInitialState();
         LockCursor();
     }
 
     private void OnEnable()
     {
-        if (InputManager.Instance != null)
-        {
-            InputManager.Instance.OnJumpActionPerformed += () => _jumpQueued = true;
-            InputManager.Instance.OnSlideActionStarted += () => _slidePressed = true;
-            InputManager.Instance.OnSlideActionStopped += () => _slidePressed = false;
-        } 
+        SubscribeToInput();
     }
 
     private void OnDisable()
     {
+        if (_inputManager != null)
+        {
+            _inputManager.OnJumpActionPerformed -= QueueJump;
+            _inputManager.OnSlideActionStarted -= QueueSlide;
+            _inputManager.OnSlideActionStopped -= QueueSlideRelease;
+        }
+        _inputManager = null;
+        ClearInput();
+        _slideBufferTimer = 0f;
         UnlockCursor();
+    }
+
+    private void SubscribeToInput()
+    {
+        if (_inputManager != null || InputManager.Instance == null) return;
+
+        _inputManager = InputManager.Instance;
+        _inputManager.OnJumpActionPerformed += QueueJump;
+        _inputManager.OnSlideActionStarted += QueueSlide;
+        _inputManager.OnSlideActionStopped += QueueSlideRelease;
+    }
+
+    private void QueueJump() => _jumpQueued = true;
+
+    private void QueueSlide()
+    {
+        _slidePressed = true;
+        _slideReleased = false;
+        _slideBufferTimer = slideBufferTime;
+    }
+
+    private void QueueSlideRelease()
+    {
+        _slidePressed = false;
+        _slideReleased = true;
+        _slideBufferTimer = 0f;
     }
 
     private void Update()
@@ -201,6 +230,7 @@ public class KineticPlayerMotor : MonoBehaviour, IResettable
 
     private void FixedUpdate()
     {
+        _slideHeld = _inputManager?.IsSlidingHeld() ?? false;
         CheckGround();
         ApplyMovement();
         ClearInput();
@@ -219,12 +249,6 @@ public class KineticPlayerMotor : MonoBehaviour, IResettable
 
         _lookInput = InputManager.Instance?.GetLookInputVector() ?? Vector2.zero;
 
-        _slideHeld = InputManager.Instance?.IsSlidingHeld() ?? false;
-
-        if (_slidePressed)
-        {
-            _slideBufferTimer = slideBufferTime;
-        }
     }
 
     private void ClearInput()
@@ -352,7 +376,6 @@ public class KineticPlayerMotor : MonoBehaviour, IResettable
             Vector3 horiz = Vector3.ProjectOnPlane(velocity, Vector3.up);
             float speed = horiz.magnitude;
 
-            // slideHeld: from your input (Alt) – pass into ApplyMovement/FixedUpdate as we discussed
             bool timeUp = !infiniteDownhill && _slideTimer <= 0f;
             bool releasedKey = !_slideHeld;
             bool leftGround = !_isGrounded;
@@ -483,7 +506,6 @@ public class KineticPlayerMotor : MonoBehaviour, IResettable
         // Start slide / crouch on key press
         if (_slidePressed)
         {
-            Debug.Log("Start sliding");
             if (_isGrounded)
             {
                 Vector3 horizontal = Vector3.ProjectOnPlane(velocity, Vector3.up);
