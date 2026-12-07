@@ -5,44 +5,38 @@ public class Pickup : MonoBehaviour, IResettable
 {
     [SerializeField] private PickupDefinitionSO definition;
 
-    private Collider _col;
     private bool _consumed;
 
-    private GameObject currentVFX;
+    private GameObject _currentVfx;
 
     private void Awake()
     {
-        _col = GetComponentInParent<Collider>();
-        _col.isTrigger = true;
+        GetComponentInParent<Collider>().isTrigger = true;
     }
 
     private void OnTriggerEnter(Collider other)
     {
         if (_consumed || definition == null) return;
 
-        // Find “picker root” (player)
         var picker = other.gameObject;
         var context = new PickupContext(picker, transform);
 
-        // Optional gate: must implement IPickupReceiver
-        if (picker.TryGetComponent(out IPickupReceiver receiver))
-        {
-            if (!receiver.CanReceive(in context)) return;
-        }
+        if (picker.TryGetComponent(out IPickupReceiver receiver) && !receiver.CanReceive(in context))
+            return;
 
-        // All effects must be applicable (or you can change to “any effect” logic)
+        // Validate every effect before applying any of them.
         for (int i = 0; i < definition.effects.Count; i++)
         {
-            if (definition.effects[i] && !definition.effects[i].CanApply(in context)) { return; }
+            PickupEffectSO effect = definition.effects[i];
+            if (effect && !effect.CanApply(in context))
+                return;
         }
 
-        // Apply
-        for (int i = 0; i < definition.effects.Count; i++) 
+        for (int i = 0; i < definition.effects.Count; i++)
         {
-            if (definition.effects[i])
-            {
-                definition.effects[i].Apply(in context);
-            }
+            PickupEffectSO effect = definition.effects[i];
+            if (effect)
+                effect.Apply(in context);
         }
 
         OnConsumed();
@@ -52,12 +46,12 @@ public class Pickup : MonoBehaviour, IResettable
     {
         _consumed = true;
 
-        if (definition.vfxPrefab) currentVFX = Instantiate(definition.vfxPrefab, transform.position, Quaternion.identity);
+        if (definition.vfxPrefab) _currentVfx = Instantiate(definition.vfxPrefab, transform.position, Quaternion.identity);
         if (definition.sfx) AudioSource.PlayClipAtPoint(definition.sfx, transform.position, definition.sfxVolume);
 
         if (definition.consumeOnSuccess)
         {
-            // Disable instead of Destroy => instant restart friendly :contentReference[oaicite:5]{index=5}
+            // Keep the object available for level restarts.
             gameObject.SetActive(false);
         }
     }
@@ -72,9 +66,9 @@ public class Pickup : MonoBehaviour, IResettable
         _consumed = false;
         gameObject.SetActive(true);
 
-        if (currentVFX != null)
+        if (_currentVfx != null)
         {
-            Destroy(currentVFX);
+            Destroy(_currentVfx);
         }
     }
 

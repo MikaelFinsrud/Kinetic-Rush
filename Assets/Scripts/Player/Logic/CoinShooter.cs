@@ -3,7 +3,6 @@ using UnityEngine;
 public sealed class CoinShooter : MonoBehaviour, IResettable
 {
     [Header("Refs")]
-    private Camera _cam;
     [SerializeField] private Transform _muzzle;
     [SerializeField] private Coin _coinPrefab;
     [SerializeField] private Collider[] _playerColliders;
@@ -21,11 +20,6 @@ public sealed class CoinShooter : MonoBehaviour, IResettable
     private float _nextShotTime;
     private bool _shotQueued = false;
     private Coin _currentCoin;
-
-    private void Awake()
-    {
-        _cam = Camera.main;
-    }
 
     private void Update()
     {
@@ -61,9 +55,9 @@ public sealed class CoinShooter : MonoBehaviour, IResettable
         _currentCoin = coin;
 
         Vector3 inherited = Vector3.zero;
-        if (_playerRigidbody != null) 
-        { 
-            inherited = _playerRigidbody.GetPointVelocity(_muzzle.position); 
+        if (_playerRigidbody != null)
+        {
+            inherited = _playerRigidbody.GetPointVelocity(_muzzle.position);
             inherited = new Vector3(inherited.x, inherited.y * yInherit, inherited.z);
         }
 

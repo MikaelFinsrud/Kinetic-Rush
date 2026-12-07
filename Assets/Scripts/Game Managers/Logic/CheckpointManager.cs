@@ -9,8 +9,8 @@ public class CheckpointManager : MonoBehaviour
 
     [SerializeField] private PickupDefinitionSO checkpointPickupDefinition;
 
-    private int checkpointsReached = 0;
-    private int totalCheckpoints = 0;
+    private int _checkpointsReached;
+    private int _totalCheckpoints;
 
     private void Awake()
     {
@@ -32,11 +32,10 @@ public class CheckpointManager : MonoBehaviour
         {
             if (pickup.GetSODefinition() == checkpointPickupDefinition)
             {
-                totalCheckpoints++;
+                _totalCheckpoints++;
             }
         }
 
-        Debug.Log("Total checkpoints: " + totalCheckpoints);
     }
 
     private void OnEnable()
@@ -51,13 +50,10 @@ public class CheckpointManager : MonoBehaviour
 
     private void HandleCheckpointReached()
     {
-        checkpointsReached++;
-        // Handle checkpoint logic here, e.g., save game state, update UI, etc.
-        Debug.Log("Checkpoint reached! Now reached " + checkpointsReached + "checkpoints.");
+        _checkpointsReached++;
 
-        if (checkpointsReached >= totalCheckpoints)
+        if (_checkpointsReached >= _totalCheckpoints)
         {
-            Debug.Log("All checkpoints reached!");
             OnAllCheckpointsReached?.Invoke();
         }
     }

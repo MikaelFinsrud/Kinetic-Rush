@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using static PushPullTarget;
 
 public interface IEnergy
 {
@@ -87,7 +86,7 @@ public sealed class PlayerEnergy : MonoBehaviour, IEnergy, IResettable
 
     /// <summary>
     /// Tries to spend costPerSecond * deltaTime. Returns fraction [0..1] that was actually paid.
-    /// You can multiply your continuous force by this fraction for smooth “energy starvation”.
+    /// You can multiply your continuous force by this fraction for smooth ï¿½energy starvationï¿½.
     /// </summary>
     public float SpendContinuous(float costPerSecond, float deltaTime)
     {
@@ -138,11 +137,6 @@ public sealed class PlayerEnergy : MonoBehaviour, IEnergy, IResettable
     {
         OnEnergyChanged?.Invoke(_current, _settings.maxEnergy);
     }
-
-
-
-
-
 
     private State _initial;
 

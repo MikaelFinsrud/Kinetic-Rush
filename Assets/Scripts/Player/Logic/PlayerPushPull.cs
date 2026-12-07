@@ -1,6 +1,5 @@
 ﻿using System;
 using UnityEngine;
-using UnityEngine.EventSystems;
 
 [RequireComponent(typeof(Rigidbody))]
 public class PlayerPushPull : MonoBehaviour, IResettable
@@ -45,9 +44,8 @@ public class PlayerPushPull : MonoBehaviour, IResettable
     private PushPullTarget _currentTarget;
     private PushPullTarget _lastTarget;
 
-    private const int MaxHits = 32;
-    private readonly RaycastHit[] _hits = new RaycastHit[MaxHits];
-    private RaycastHit _currentHit;
+    private const int k_MaxHits = 32;
+    private readonly RaycastHit[] _hits = new RaycastHit[k_MaxHits];
     private Vector3 _currentTargetOrigin;
 
 
@@ -183,24 +181,13 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             PushPullTarget t = col.GetComponentInParent<PushPullTarget>();
             if (!t) continue;
 
-            // Pick a representative point on the collider that’s closest to the aim ray
-            Vector3 center = col.bounds.center;
+            Vector3 toCenter = col.bounds.center - ray.origin;
+            float distanceAlongRay = Vector3.Dot(toCenter, ray.direction);
+            if (distanceAlongRay < 0f) continue;
 
-            float depth = Vector3.Dot(center - ray.origin, ray.direction);
-            if (depth < 0f) continue; // behind camera
-
-            Vector3 pointOnRay = ray.origin + ray.direction * Mathf.Clamp(depth, 0f, maxRange);
-
-            // Perpendicular distance from aim ray to the target center
-            Vector3 toPoint = center - ray.origin;
-            float lateralDist = Vector3.Cross(ray.direction, toPoint).magnitude;
-
-            // Small bias toward closer targets so far-away stuff doesn’t “steal” selection
-            float distanceAlongRay = Vector3.Dot(toPoint, ray.direction);
-
-            // Optional: don’t select targets through walls
-            if (Physics.Raycast(ray.origin, (center - ray.origin).normalized,
-                    out RaycastHit blockHit, distanceAlongRay, environmentMask, QueryTriggerInteraction.Ignore))
+            float lateralDist = Vector3.Cross(ray.direction, toCenter).magnitude;
+            if (Physics.Raycast(ray.origin, toCenter.normalized, distanceAlongRay,
+                    environmentMask, QueryTriggerInteraction.Ignore))
             {
                 continue;
             }
@@ -221,7 +208,6 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         _lastTarget = _currentTarget;
 
         _currentTarget = null;
-        _currentHit = default;
 
         if (_playerCamera == null)
             return;
@@ -239,17 +225,13 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         if (_currentTarget != null && _currentTarget != _lastTarget)
         {
             if (_lastTarget != null)
-            {
                 _lastTarget.Untarget();
-            }
 
             _currentTarget.Target();
         }
 
         if (_currentTarget == null && _lastTarget != null)
-        {
             _lastTarget.Untarget();
-        }
     }
 
     private void HandlePushPull()
@@ -296,70 +278,47 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             return;
         }
 
-        // Continuous small force while held.
         if (_pushHeld)
         {
-            if (_isPulling)
-            {
-                StopPulling();
-            }
-
-            float fraction = energy.SpendContinuous(_continuousCostPerSecond, Time.fixedDeltaTime);
-
-            if (fraction <= 0f)
-            {
-                // Not enough energy to continue.
-                if (_isPushing)
-                {
-                    StopPushing();
-                }
-
-                return;
-            }
-
-            if (!_isPushing)
-            {
-                _isPushing = true;
-                OnPush?.Invoke(false);
-            }
-
-            ApplyForce(_currentTarget, dir, isPull: false, continuousAccelStrength * fraction, ForceMode.Acceleration);
-            _currentTarget.RegisterImpulse(true);
-
-            return;
+            ApplyContinuousForce(dir, isPull: false);
         }
-
-        if (_pullHeld)
+        else if (_pullHeld)
         {
-            if (_isPushing)
-            {
+            ApplyContinuousForce(dir, isPull: true);
+        }
+    }
+
+    private void ApplyContinuousForce(Vector3 direction, bool isPull)
+    {
+        if (isPull && _isPushing)
+            StopPushing();
+        else if (!isPull && _isPulling)
+            StopPulling();
+
+        float fraction = energy.SpendContinuous(_continuousCostPerSecond, Time.fixedDeltaTime);
+        if (fraction <= 0f)
+        {
+            if (isPull && _isPulling)
+                StopPulling();
+            else if (!isPull && _isPushing)
                 StopPushing();
-            }
-
-            float fraction = energy.SpendContinuous(_continuousCostPerSecond, Time.fixedDeltaTime);
-
-            if (fraction <= 0f)
-            {
-                // Not enough energy to continue.
-                if (_isPulling)
-                {
-                    StopPulling();
-                }
-
-                return;
-            }
-
-            if (!_isPulling)
-            {
-                _isPulling = true;
-                OnPull?.Invoke(false);
-            }
-
-            ApplyForce(_currentTarget, dir, isPull: true, continuousAccelStrength * fraction, ForceMode.Acceleration);
-            _currentTarget.RegisterImpulse(false);
 
             return;
         }
+
+        if (isPull && !_isPulling)
+        {
+            _isPulling = true;
+            OnPull?.Invoke(false);
+        }
+        else if (!isPull && !_isPushing)
+        {
+            _isPushing = true;
+            OnPush?.Invoke(false);
+        }
+
+        ApplyForce(_currentTarget, direction, isPull, continuousAccelStrength * fraction, ForceMode.Acceleration);
+        _currentTarget.RegisterImpulse(!isPull);
     }
 
     private void ApplyForce(PushPullTarget target, Vector3 dirPlayerToTarget, bool isPull, float forceStrength, ForceMode forceMode, bool onlyPlayer = false)
@@ -434,11 +393,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
     private Vector3 CalculateTargetDir(Vector3 targetOrigin)
     {
-        Vector3 toTarget = (targetOrigin - playerRb.worldCenterOfMass);
-
-        Vector3 dir = toTarget.normalized;
-
-        return dir;
+        return (targetOrigin - playerRb.worldCenterOfMass).normalized;
     }
 
     private void AddForcePlayer(Vector3 playerImpulse, ForceMode forceMode)
@@ -449,19 +404,10 @@ public class PlayerPushPull : MonoBehaviour, IResettable
     public void ImpulseBackToPlayer(PushPullTarget target)
     {
         Collider col = target.GetComponentInChildren<Collider>();
-        Vector3 targetOrigin = Vector3.zero;
-        Vector3 dir = Vector3.zero;
-
-        if (col != null)
-        {
-            targetOrigin = col.bounds.center;
-            dir = CalculateTargetDir(targetOrigin);
-        }
-        else
-        {
+        if (col == null)
             return;
-        }
 
+        Vector3 dir = CalculateTargetDir(col.bounds.center);
         ApplyForce(target, dir, false, baseImpulseStrength, ForceMode.Impulse, true);
     }
 
@@ -473,8 +419,6 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         Vector3 dir = targetDir.normalized;
         if (dir.sqrMagnitude < 0.0001f)
             return false;
-
-        if (_currentTargetOrigin == null) { return false; }
 
         // Long ray forward: from target towards environment
         if (!Physics.Raycast(_currentTargetOrigin,
@@ -494,18 +438,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         Vector3 backOrigin = envHit.point + dir * skin;
         float backDistance = anchorCheckDistance + skin;
 
-        if (Physics.Raycast(backOrigin,
-                            -dir,
-                            out RaycastHit backHit,
-                            backDistance,
-                            interactableMask,
-                            QueryTriggerInteraction.Ignore))
-        {
-            return true;
-        }
-
-        // Either there was a big gap, or we hit something else, or nothing at all.
-        return false;
+        return Physics.Raycast(backOrigin, -dir, backDistance, interactableMask, QueryTriggerInteraction.Ignore);
     }
 
     private float ApplyAxisSoftCap(float forceAxis, float velocityAxis)
@@ -554,11 +487,6 @@ public class PlayerPushPull : MonoBehaviour, IResettable
     }
 #endif
 
-
-
-
-
-
     private State _initial;
 
     [System.Serializable]
@@ -578,7 +506,6 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         public PushPullTarget _currentTarget;
         public PushPullTarget _lastTarget;
 
-        public RaycastHit _currentHit;
         public Vector3 _currentTargetOrigin;
     }
 
@@ -595,7 +522,6 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             _isPulling = _isPulling,
             _currentTarget = _currentTarget,
             _lastTarget = _lastTarget,
-            _currentHit = _currentHit,
             _currentTargetOrigin = _currentTargetOrigin
         };
     }
@@ -614,7 +540,6 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         _isPulling = _initial._isPulling;
         _currentTarget = _initial._currentTarget;
         _lastTarget = _initial._lastTarget;
-        _currentHit = _initial._currentHit;
         _currentTargetOrigin = _initial._currentTargetOrigin;
 
         OnStopPull?.Invoke();

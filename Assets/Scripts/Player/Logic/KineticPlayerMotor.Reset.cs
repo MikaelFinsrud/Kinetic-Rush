@@ -1,0 +1,60 @@
+using UnityEngine;
+
+public partial class KineticPlayerMotor
+{
+    private State _state = new State { GroundNormal = Vector3.up };
+    private State _initial;
+
+    private struct State
+    {
+        public float CoyoteTimer;
+        public float SlideTimer;
+        public float SlideBufferTimer;
+        public float SlideCooldownTimer;
+
+        // internal camera height state
+        public float StandingCamLocalY;
+        public float CrouchedCamLocalY;
+        public float SlideCamLocalY;
+        public float TargetCamLocalY;
+
+        // State
+        public bool IsCrouching;
+        public bool IsSliding;
+        public Vector3 SlideDirection;
+
+        // input state
+        public bool SlidePressed;
+        public bool SlideHeld;
+        public bool SlideReleased;
+
+        // standing / crouched collider data
+        public float StandingHeight;
+        public Vector3 StandingCenter;
+        public float CrouchedHeight;
+        public Vector3 CrouchedCenter;
+
+        public Vector2 MoveInput;
+        public Vector2 LookInput;
+        public bool JumpQueued;
+
+        // Look state
+        public float Yaw;
+        public float Pitch;
+
+        // Ground state
+        public bool IsGrounded;
+        public Vector3 GroundNormal;
+    }
+
+    public void CaptureInitialState()
+    {
+        _initial = _state;
+    }
+
+    public void RestoreInitialState()
+    {
+        LockCursor();
+        _state = _initial;
+    }
+}

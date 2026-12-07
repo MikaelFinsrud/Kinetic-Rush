@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,8 +13,8 @@ public class EnergyBarUI : MonoBehaviour
         }
     }
 
-    private void HandleEnergyChanged(float arg1, float arg2) //arg1: current, arg2: max
+    private void HandleEnergyChanged(float current, float maximum)
     {
-        _energyBar.fillAmount = arg1 / arg2;
+        _energyBar.fillAmount = current / maximum;
     }
 }

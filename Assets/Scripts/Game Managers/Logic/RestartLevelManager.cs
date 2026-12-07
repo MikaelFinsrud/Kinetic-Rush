@@ -1,4 +1,3 @@
-using System.Linq;
 using UnityEngine;
 
 public class RestartLevelManager : MonoBehaviour
@@ -29,11 +28,10 @@ public class RestartLevelManager : MonoBehaviour
     {
         MonoBehaviour[] allMonoBehaviours = FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include);
 
-        IResettable[] resettables = allMonoBehaviours.OfType<IResettable>().ToArray();
-
-        foreach (IResettable resettable in resettables)
+        foreach (MonoBehaviour behaviour in allMonoBehaviours)
         {
-            resettable.RestoreInitialState();
+            if (behaviour is IResettable resettable)
+                resettable.RestoreInitialState();
         }
     }
 }
