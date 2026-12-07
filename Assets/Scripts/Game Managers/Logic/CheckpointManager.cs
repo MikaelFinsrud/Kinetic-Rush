@@ -1,16 +1,20 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
-public class CheckpointManager : MonoBehaviour
+public class CheckpointManager : MonoBehaviour, IResettable
 {
     public static CheckpointManager Instance { get; private set; }
-    public static event Action OnAllCheckpointsReached;
+    public event Action OnAllCheckpointsReached;
 
     [SerializeField] private PickupDefinitionSO checkpointPickupDefinition;
 
-    private int _checkpointsReached;
-    private int _totalCheckpoints;
+    private readonly HashSet<Pickup> _checkpoints = new();
+    private readonly HashSet<Pickup> _reached = new();
+
+    public int CheckpointsReached => _reached.Count;
+    public int TotalCheckpoints => _checkpoints.Count;
+    public bool AllReached => TotalCheckpoints > 0 && CheckpointsReached == TotalCheckpoints;
 
     private void Awake()
     {
@@ -26,16 +30,14 @@ public class CheckpointManager : MonoBehaviour
 
     private void Start()
     {
-        Pickup[] allPickups = Object.FindObjectsByType<Pickup>();
+        if (checkpointPickupDefinition == null)
+            return;
 
-        foreach (Pickup pickup in allPickups)
+        foreach (Pickup pickup in FindObjectsByType<Pickup>())
         {
-            if (pickup.GetSODefinition() == checkpointPickupDefinition)
-            {
-                _totalCheckpoints++;
-            }
+            if (pickup.gameObject.scene == gameObject.scene && pickup.GetSODefinition() == checkpointPickupDefinition)
+                _checkpoints.Add(pickup);
         }
-
     }
 
     private void OnEnable()
@@ -48,13 +50,18 @@ public class CheckpointManager : MonoBehaviour
         CheckpointEffectSO.OnCheckpointReached -= HandleCheckpointReached;
     }
 
-    private void HandleCheckpointReached()
+    private void HandleCheckpointReached(Pickup checkpoint)
     {
-        _checkpointsReached++;
-
-        if (_checkpointsReached >= _totalCheckpoints)
-        {
+        if (_checkpoints.Contains(checkpoint) && _reached.Add(checkpoint) && AllReached)
             OnAllCheckpointsReached?.Invoke();
-        }
+    }
+
+    public void CaptureInitialState()
+    {
+    }
+
+    public void RestoreInitialState()
+    {
+        _reached.Clear();
     }
 }

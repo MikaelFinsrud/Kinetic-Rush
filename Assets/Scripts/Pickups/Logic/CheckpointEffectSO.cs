@@ -4,7 +4,7 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "SOs/Pickups/Effects/Reach Checkpoint")]
 public class CheckpointEffectSO : PickupEffectSO
 {
-    public static event Action OnCheckpointReached;
+    public static event Action<Pickup> OnCheckpointReached;
     public override bool CanApply(in PickupContext ctx)
     {
         return ctx.Picker.TryGetComponent(out PlayerPickupReceiver _);
@@ -12,6 +12,7 @@ public class CheckpointEffectSO : PickupEffectSO
 
     public override void Apply(in PickupContext ctx)
     {
-        OnCheckpointReached.Invoke();
+        if (ctx.PickupTransform.TryGetComponent(out Pickup checkpoint))
+            OnCheckpointReached?.Invoke(checkpoint);
     }
 }

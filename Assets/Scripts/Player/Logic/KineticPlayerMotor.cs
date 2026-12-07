@@ -10,6 +10,7 @@ using UnityEngine;
 public partial class KineticPlayerMotor : MonoBehaviour, IResettable
 {
     public static KineticPlayerMotor Instance { get; private set; }
+    public event System.Action OnMovement;
 
     [Header("References")]
     [SerializeField] private Transform cameraRoot; // assign PlayerCameraRoot in inspector
@@ -184,12 +185,18 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
 
     private void Update()
     {
+        if (Time.timeScale == 0f)
+            return;
+
         ReadInput();
         HandleLook();
     }
 
     private void FixedUpdate()
     {
+        if (_state.MoveInput.sqrMagnitude > 0.0001f)
+            OnMovement?.Invoke();
+
         _state.SlideHeld = _inputManager?.IsSlidingHeld() ?? false;
         CheckGround();
         ApplyMovement();
@@ -315,6 +322,7 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
             {
                 bool slideJump = _state.IsSliding;
                 Jump(ref velocity, slideJump);
+                OnMovement?.Invoke();
 
                 if (_state.IsSliding)
                 {

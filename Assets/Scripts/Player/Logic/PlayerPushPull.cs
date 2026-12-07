@@ -61,6 +61,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
     public event Action<bool> OnPull;
     public event Action OnStopPush;
     public event Action OnStopPull;
+    public event Action OnPlayerForceApplied;
 
 
     private void Awake()
@@ -448,6 +449,8 @@ public class PlayerPushPull : MonoBehaviour, IResettable
     private void AddForcePlayer(Vector3 playerImpulse, ForceMode forceMode)
     {
         playerRb.AddForce(playerImpulse, forceMode);
+        if (!playerRb.isKinematic && playerImpulse.sqrMagnitude > 0f)
+            OnPlayerForceApplied?.Invoke();
     }
 
     public void ImpulseBackToPlayer(PushPullTarget target)
