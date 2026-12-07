@@ -126,7 +126,8 @@ public sealed class SpeedLinesParticleController : MonoBehaviour
 
     private void Update()
     {
-        float speed = GetSpeed();
+        float speed = SpeedEffectInput.GetSpeed(rigidbodySource, characterControllerSource,
+            customVelocityProvider, useHorizontalSpeed);
 
         // Activation with hysteresis
         float enableAt = minSpeedToEnable;
@@ -167,33 +168,6 @@ public sealed class SpeedLinesParticleController : MonoBehaviour
         _currentRadius = Mathf.Lerp(_currentRadius, targetRadius, a);
 
         ApplyToParticleSystem(_currentRate, _currentStartSpeed, _currentRadius);
-    }
-
-    private float GetSpeed()
-    {
-        Vector3 v = GetVelocity();
-        if (useHorizontalSpeed) v.y = 0f;
-        return v.magnitude;
-    }
-
-    private Vector3 GetVelocity()
-    {
-        if (rigidbodySource != null)
-        {
-#if UNITY_6000_0_OR_NEWER
-            return rigidbodySource.linearVelocity;
-#else
-            return rigidbodySource.velocity;
-#endif
-        }
-
-        if (characterControllerSource != null)
-            return characterControllerSource.velocity;
-
-        if (customVelocityProvider is IVelocityProvider provider)
-            return provider.Velocity;
-
-        return Vector3.zero;
     }
 
     private void SetEmitting(bool emitting)

@@ -1,5 +1,4 @@
 using System;
-using System.Runtime.CompilerServices;
 using UnityEngine;
 
 public class PushPullTarget : MonoBehaviour, IResettable
@@ -122,11 +121,6 @@ public class PushPullTarget : MonoBehaviour, IResettable
         Gizmos.DrawWireSphere(transform.position, 0.25f);
     }
 #endif
-
-
-
-
-
 
     private State _initial;
 

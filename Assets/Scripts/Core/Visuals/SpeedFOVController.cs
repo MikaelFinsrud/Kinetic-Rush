@@ -1,11 +1,6 @@
 using UnityEngine;
 using Unity.Cinemachine;
 
-public interface IVelocityProvider
-{
-    Vector3 Velocity { get; }
-}
-
 [DisallowMultipleComponent]
 public sealed class SpeedFOVController : MonoBehaviour
 {
@@ -95,11 +90,8 @@ public sealed class SpeedFOVController : MonoBehaviour
 
     private void Update()
     {
-        Vector3 v = GetVelocity();
-        if (useHorizontalSpeed)
-            v.y = 0f;
-
-        float speed = v.magnitude;
+        float speed = SpeedEffectInput.GetSpeed(rigidbodySource, characterControllerSource,
+            customVelocityProvider, useHorizontalSpeed);
 
         // Activation with hysteresis to avoid flicker
         float enableAt = minSpeedToEnable;
@@ -124,19 +116,4 @@ public sealed class SpeedFOVController : MonoBehaviour
         targetCamera.Lens.FieldOfView = _currentFov;
     }
 
-    private Vector3 GetVelocity()
-    {
-        if (rigidbodySource != null)
-        {
-            return rigidbodySource.linearVelocity;
-        }
-
-        if (characterControllerSource != null)
-            return characterControllerSource.velocity;
-
-        if (customVelocityProvider is IVelocityProvider provider)
-            return provider.Velocity;
-
-        return Vector3.zero;
-    }
 }

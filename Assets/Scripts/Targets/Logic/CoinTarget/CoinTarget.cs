@@ -6,21 +6,22 @@ public class CoinTarget : MonoBehaviour, IResettable
 
     private bool _used;
 
-    private GameObject currentVFX;
+    private GameObject _currentVfx;
 
     public bool TryHit(in CoinHitContext ctx)
     {
         if (_used || definition == null) return false;
 
-        // Gatekeeper
-        if (TryGetComponent(out ICoinHitReceiver receiver) && !receiver.CanBeHit(definition, in ctx)) { return false; }
+        if (TryGetComponent(out ICoinHitReceiver receiver) && !receiver.CanBeHit(definition, in ctx))
+            return false;
 
         // Check applicability
         if (definition.requireAllEffectsApplicable)
         {
             for (int i = 0; i < definition.effects.Count; i++)
             {
-                if (definition.effects[i] && !definition.effects[i].CanApply(in ctx))
+                CoinHitEffectSO effect = definition.effects[i];
+                if (effect && !effect.CanApply(in ctx))
                 {
                     return false;
                 }
@@ -30,18 +31,16 @@ public class CoinTarget : MonoBehaviour, IResettable
         // Apply
         for (int i = 0; i < definition.effects.Count; i++)
         {
-            if (definition.effects[i] && definition.effects[i].CanApply(in ctx))
-            {
+            CoinHitEffectSO effect = definition.effects[i];
+            if (effect && effect.CanApply(in ctx))
                 definition.effects[i].Apply(in ctx);
-            }
         }
 
         // Feedback (optional)
-        if (definition.vfxPrefab) { currentVFX = Instantiate(definition.vfxPrefab, ctx.HitPoint, Quaternion.LookRotation(ctx.HitNormal)); }
+        if (definition.vfxPrefab) { _currentVfx = Instantiate(definition.vfxPrefab, ctx.HitPoint, Quaternion.LookRotation(ctx.HitNormal)); }
         if (definition.sfx) { AudioSource.PlayClipAtPoint(definition.sfx, ctx.HitPoint, definition.sfxVolume); }
 
-        // Hook
-        if (receiver != null) { receiver.OnHit(definition, in ctx); }
+        receiver?.OnHit(definition, in ctx);
 
         if (definition.disableAfterHit)
         {
@@ -62,9 +61,9 @@ public class CoinTarget : MonoBehaviour, IResettable
         _used = false;
         gameObject.SetActive(true);
 
-        if (currentVFX != null)
+        if (_currentVfx != null)
         {
-            Destroy(currentVFX);
+            Destroy(_currentVfx);
         }
     }
 }

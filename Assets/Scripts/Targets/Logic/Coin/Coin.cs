@@ -1,4 +1,4 @@
-using Unity.VisualScripting;
+using KineticRush.Physics;
 using UnityEngine;
 using System;
 
@@ -17,7 +17,7 @@ public sealed class Coin : MonoBehaviour, IResettable
     public GameObject Shooter { get; set; }
 
     private float _noImpulseBackToPlayerTime;
-    private bool canImpulseBackToPlayer = false;
+    private bool _canImpulseBackToPlayer;
     public bool isAttached = false;
 
     public event Action<Collider> OnImpact;
@@ -53,10 +53,10 @@ public sealed class Coin : MonoBehaviour, IResettable
 
         bool hitCoinTarget = HandleImpact(c);
 
-        if (!hitCoinTarget && canImpulseBackToPlayer && Time.time <= _noImpulseBackToPlayerTime)
+        if (!hitCoinTarget && _canImpulseBackToPlayer && Time.time <= _noImpulseBackToPlayerTime)
         {
             ImpulseBackToPlayer();
-            canImpulseBackToPlayer = false;
+            _canImpulseBackToPlayer = false;
         }
     }
 
@@ -124,36 +124,13 @@ public sealed class Coin : MonoBehaviour, IResettable
 
     private void ApplyExtraGravity(ref Vector3 velocity)
     {
-        Vector3 g = Physics.gravity * gravityMultiplier;
-        Vector3 gDir = g.normalized;
-
-        float vAlongG = Vector3.Dot(velocity, gDir); // + = falling
-
-        // Only apply drag when moving along gravity (falling)
-        if (vAlongG > 0f)
-        {
-            // Drag acceleration magnitude (linear + quadratic)
-            float dragAcc = (linearGravityDrag * vAlongG);
-
-            // Drag points opposite the fall direction (against gravity direction)
-            velocity += (-gDir * dragAcc) * Time.fixedDeltaTime;
-        }
-
-        // Gravity always applies
-        velocity += g * Time.fixedDeltaTime;
+        velocity = GravityStep.Apply(velocity, Physics.gravity * gravityMultiplier, linearGravityDrag, Time.fixedDeltaTime);
     }
 
     private void HandleImpulse()
     {
         _noImpulseBackToPlayerTime = Time.time + impulseBackToPlayerBuffer;
-        canImpulseBackToPlayer = true;
-    }
-
-    private void Detach() 
-    {
-        transform.parent = null;
-        _rb.constraints = RigidbodyConstraints.None;
-        isAttached = false;
+        _canImpulseBackToPlayer = true;
     }
 
     public void Attach()

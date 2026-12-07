@@ -16,27 +16,13 @@ public sealed class PlayerDeathController : MonoBehaviour, IDeathReceiver, IRese
     [SerializeField] private float _restartDelaySeconds = 1f; // keep 0 for instant
 
     private float _restartAtTime = -1f;
-    private KillInfo _lastKill;
 
     public void Kill(in KillInfo info)
     {
         if (IsDead) return;
         IsDead = true;
 
-        _lastKill = info;
-
-        // Disable gameplay scripts (movement controller, input, etc.)
-        if (_disableOnDeath != null)
-        {
-            for (int i = 0; i < _disableOnDeath.Length; i++)
-            {
-                if (_disableOnDeath[i] != null)
-                {
-                    _disableOnDeath[i].enabled = false;
-
-                }
-            }
-        }
+        SetGameplayScriptsEnabled(false);
 
         // Stop physics quickly (optional)
         if (_rb != null)
@@ -69,20 +55,23 @@ public sealed class PlayerDeathController : MonoBehaviour, IDeathReceiver, IRese
     {
         _restartAtTime = -1f;
 
-        if (_disableOnDeath != null)
-        {
-            for (int i = 0; i < _disableOnDeath.Length; i++)
-            {
-                if (_disableOnDeath[i] != null)
-                {
-                    _disableOnDeath[i].enabled = true;
-                }
-            }
-        }
+        SetGameplayScriptsEnabled(true);
 
         if (RestartLevelManager.Instance != null)
         {
             RestartLevelManager.Instance.RestartLevel();
+        }
+    }
+
+    private void SetGameplayScriptsEnabled(bool enabled)
+    {
+        if (_disableOnDeath == null)
+            return;
+
+        foreach (MonoBehaviour behaviour in _disableOnDeath)
+        {
+            if (behaviour != null)
+                behaviour.enabled = enabled;
         }
     }
 
@@ -93,16 +82,7 @@ public sealed class PlayerDeathController : MonoBehaviour, IDeathReceiver, IRese
 
     public void RestoreInitialState()
     {
-        if (_disableOnDeath != null)
-        {
-            for (int i = 0; i < _disableOnDeath.Length; i++)
-            {
-                if (_disableOnDeath[i] != null)
-                {
-                    _disableOnDeath[i].enabled = true;
-                }
-            }
-        }
+        SetGameplayScriptsEnabled(true);
 
         IsDead = false;
         _restartAtTime = -1f;

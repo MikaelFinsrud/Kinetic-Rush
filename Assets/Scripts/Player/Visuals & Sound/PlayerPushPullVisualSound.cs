@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 public class PlayerPushPullVisualSound : MonoBehaviour
@@ -8,10 +7,10 @@ public class PlayerPushPullVisualSound : MonoBehaviour
     [SerializeField] private AudioSource pullAudioSource;
     [SerializeField] private Animator handAnimator;
 
-    private const string PUSH_ANIMATION_TRIGGER = "PUSH";
-    private const string PULL_ANIMATION_TRIGGER = "PULL";
-    private const string IS_PUSHING_BOOL = "isPushing";
-    private const string IS_PULLING_BOOL = "isPulling";
+    private static readonly int s_pushTrigger = Animator.StringToHash("PUSH");
+    private static readonly int s_pullTrigger = Animator.StringToHash("PULL");
+    private static readonly int s_isPushing = Animator.StringToHash("isPushing");
+    private static readonly int s_isPulling = Animator.StringToHash("isPulling");
 
     private void Start()
     {
@@ -23,45 +22,36 @@ public class PlayerPushPullVisualSound : MonoBehaviour
 
     private void HandleStopPull()
     {
-        handAnimator.SetBool(IS_PULLING_BOOL, false);
+        handAnimator.SetBool(s_isPulling, false);
     }
 
     private void HandleStopPush()
     {
-        handAnimator.SetBool(IS_PUSHING_BOOL, false);
+        handAnimator.SetBool(s_isPushing, false);
     }
 
-    private void HandlePull(bool obj)
+    private void HandlePull(bool isImpulse)
     {
-        if (obj)
-        {
-            handAnimator.SetTrigger(PULL_ANIMATION_TRIGGER);
-            handAnimator.SetBool(IS_PULLING_BOOL, true);
-            pullAudioSource.pitch = UnityEngine.Random.Range(1.4f, 1.7f);
-            pullAudioSource.Play();
-        }
-        else
-        {
-            pullAudioSource.pitch = UnityEngine.Random.Range(1.4f, 1.7f);
-            pullAudioSource.Play();
-            handAnimator.SetBool(IS_PULLING_BOOL, true);
-        }
+        PlayFeedback(isImpulse, s_pullTrigger, s_isPulling, pullAudioSource);
     }
 
-    private void HandlePush(bool obj)
+    private void HandlePush(bool isImpulse)
     {
-        if (obj)
+        PlayFeedback(isImpulse, s_pushTrigger, s_isPushing, pushAudioSource);
+    }
+
+    private void PlayFeedback(bool isImpulse, int trigger, int active, AudioSource audioSource)
+    {
+        if (isImpulse)
         {
-            handAnimator.SetTrigger(PUSH_ANIMATION_TRIGGER);
-            handAnimator.SetBool(IS_PUSHING_BOOL, true);
-            pushAudioSource.pitch = UnityEngine.Random.Range(1.4f, 1.7f);
-            pushAudioSource.Play();
+            handAnimator.SetTrigger(trigger);
+            handAnimator.SetBool(active, true);
         }
-        else
-        {
-            pushAudioSource.pitch = UnityEngine.Random.Range(1.4f, 1.7f);
-            pushAudioSource.Play();
-            handAnimator.SetBool(IS_PUSHING_BOOL, true);
-        }
+
+        audioSource.pitch = Random.Range(1.4f, 1.7f);
+        audioSource.Play();
+
+        if (!isImpulse)
+            handAnimator.SetBool(active, true);
     }
 }

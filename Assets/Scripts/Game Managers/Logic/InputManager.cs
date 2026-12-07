@@ -10,7 +10,7 @@ public class InputManager : MonoBehaviour
     public event Action OnSlideActionStarted;
     public event Action OnSlideActionStopped;
 
-    private PlayerInputActions playerInputActions;
+    private PlayerInputActions _playerInputActions;
 
     private void Awake()
     {
@@ -22,12 +22,12 @@ public class InputManager : MonoBehaviour
         }
         Instance = this;
 
-        playerInputActions = new PlayerInputActions();
-        playerInputActions.Player.Enable();
+        _playerInputActions = new PlayerInputActions();
+        _playerInputActions.Player.Enable();
 
-        playerInputActions.Player.Jump.performed += JumpPerformed;
-        playerInputActions.Player.Slide.performed += SlidePerformed;
-        playerInputActions.Player.Slide.canceled += SlideCanceled;
+        _playerInputActions.Player.Jump.performed += JumpPerformed;
+        _playerInputActions.Player.Slide.performed += SlidePerformed;
+        _playerInputActions.Player.Slide.canceled += SlideCanceled;
     }
 
     private void JumpPerformed(InputAction.CallbackContext context)
@@ -38,36 +38,25 @@ public class InputManager : MonoBehaviour
     private void SlidePerformed(InputAction.CallbackContext context)
     {
         OnSlideActionStarted?.Invoke();
-        Debug.Log("Slide action started");
     }
 
     private void SlideCanceled(InputAction.CallbackContext context)
     {
         OnSlideActionStopped?.Invoke();
-        Debug.Log("Slide action stopped!");
     }
 
     public Vector2 GetMovementVectorNormalized()
     {
-        Vector2 inputVector = playerInputActions.Player.Movement.ReadValue<Vector2>();
-
-        inputVector = inputVector.normalized;
-
-        return inputVector;
+        return _playerInputActions.Player.Movement.ReadValue<Vector2>().normalized;
     }
 
     public Vector2 GetLookInputVector()
     {
-        Vector2 inputVector = new Vector2(
-            Input.GetAxis("Mouse X"),
-            Input.GetAxis("Mouse Y")
-        );
-
-        return inputVector;
+        return new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
     }
 
     public bool IsSlidingHeld()
     {
-        return playerInputActions.Player.Slide.IsPressed();
+        return _playerInputActions.Player.Slide.IsPressed();
     }
 }
