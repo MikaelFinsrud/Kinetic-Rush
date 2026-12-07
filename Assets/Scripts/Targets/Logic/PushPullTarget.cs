@@ -22,11 +22,26 @@ public class PushPullTarget : MonoBehaviour, IResettable
 
     private float _nextPushImpulseTime;
     private float _nextPullImpulseTime;
+    private Collider _targetCollider;
 
     public TargetKind Kind => kind;
     public bool IsAnchored { get; private set; }
 
     public Rigidbody Body { get; private set; }
+    public Vector3 ColliderCenter => _targetCollider != null ? _targetCollider.bounds.center : transform.position;
+    public Vector3 WorldCenterOfMass => Body != null ? Body.worldCenterOfMass : ColliderCenter;
+
+    internal Vector3 RenderedCenterOfMass
+    {
+        get
+        {
+            if (Body == null)
+                return ColliderCenter;
+
+            Body.transform.GetPositionAndRotation(out Vector3 position, out Quaternion rotation);
+            return position + rotation * Body.centerOfMass;
+        }
+    }
 
     public event Action OnHighlighted;
     public event Action OnUnHighlighted;
@@ -84,6 +99,7 @@ public class PushPullTarget : MonoBehaviour, IResettable
     private void Awake()
     {
         Body = GetComponentInParent<Rigidbody>();
+        _targetCollider = GetComponentInChildren<Collider>();
         IsAnchored = kind == TargetKind.GenericAlwaysAnchored;
     }
 

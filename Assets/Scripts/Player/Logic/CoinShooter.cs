@@ -21,6 +21,10 @@ public sealed class CoinShooter : MonoBehaviour, IResettable
     private bool _shotQueued = false;
     private Coin _currentCoin;
 
+    public float CooldownProgress => _shootCooldown > 0f
+        ? 1f - Mathf.Clamp01((_nextShotTime - Time.time) / _shootCooldown)
+        : 1f;
+
     private void Update()
     {
         if (Input.GetKeyDown(shootKey))

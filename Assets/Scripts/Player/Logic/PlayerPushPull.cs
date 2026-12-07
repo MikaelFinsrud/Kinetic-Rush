@@ -1,5 +1,6 @@
 ﻿using System;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 [RequireComponent(typeof(Rigidbody))]
 public class PlayerPushPull : MonoBehaviour, IResettable
@@ -16,6 +17,9 @@ public class PlayerPushPull : MonoBehaviour, IResettable
     [SerializeField] private float maxRange = 30f;
     [SerializeField] private float anchorCheckDistance = 0.1f;
 
+    [Header("Aim Line")]
+    [Min(0f)][SerializeField] private float _aimLineWidth = 0.025f;
+
     [Header("Impulse (on button down)")]
     [SerializeField] private float baseImpulseStrength = 25f;
     [Min(0f)][SerializeField] private float _bigImpulseCost = 20f;
@@ -31,6 +35,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
 
     private Camera _playerCamera;
+    private PushPullAimLine _aimLine;
 
     // Input buffer flags (Update -> FixedUpdate).
     private bool _pushHeld;
@@ -40,13 +45,16 @@ public class PlayerPushPull : MonoBehaviour, IResettable
     private bool _isPushing;
     private bool _isPulling;
 
+    private enum LockInput { None, Push, Pull }
+
     // Cached hit target each physics step.
     private PushPullTarget _currentTarget;
-    private PushPullTarget _lastTarget;
+    private LockInput _lockInput;
 
     private const int k_MaxHits = 32;
     private readonly RaycastHit[] _hits = new RaycastHit[k_MaxHits];
     private Vector3 _currentTargetOrigin;
+    private Vector3 _acquiredAimDirection;
 
 
     public event Action<bool> OnPush;
@@ -73,6 +81,8 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
         if (energy == null) energy = GetComponentInParent<PlayerEnergy>();
         if (energy == null) Debug.LogError("Missing PlayerEnergy reference.", this);
+
+        _aimLine = PushPullAimLine.Create(transform, _aimLineWidth);
     }
 
     private void Reset()
@@ -104,13 +114,47 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
     private void FixedUpdate()
     {
-        UpdateTargetFromCamera();
+        UpdateTarget();
         HandleStopPushPulling();
         HandlePushPull();
 
         // Clear one-frame input flags.
         _pushPressedThisFrame = false;
         _pullPressedThisFrame = false;
+    }
+
+    private void OnEnable()
+    {
+        if (_aimLine != null)
+            RenderPipelineManager.beginCameraRendering += RenderAimLine;
+    }
+
+    private void RenderAimLine(ScriptableRenderContext context, Camera camera)
+    {
+        if (camera != _playerCamera)
+            return;
+
+        if (!IsTargetInRange(_currentTarget))
+        {
+            _aimLine.Hide();
+            return;
+        }
+
+        // Cinemachine has applied the camera pose for this frame by the time rendering begins.
+        Color color = _isPushing ? Color.red : _isPulling ? Color.blue : Color.white;
+        _aimLine.Show(camera, _currentTarget.RenderedCenterOfMass, color);
+    }
+
+    private void OnDisable()
+    {
+        RenderPipelineManager.beginCameraRendering -= RenderAimLine;
+        _lockInput = LockInput.None;
+        _aimLine?.Hide();
+    }
+
+    private void OnDestroy()
+    {
+        _aimLine?.Dispose();
     }
 
     private void HandleStopPushPulling()
@@ -123,18 +167,6 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         if (_isPushing && !_pushHeld && !_pushPressedThisFrame)
         {
             StopPushing();
-        }
-
-        if ((_isPulling || _isPushing) && _currentTarget == null)
-        {
-            if (_isPulling)
-            {
-                StopPulling();
-            }
-            if (_isPushing)
-            {
-                StopPushing();
-            }
         }
     }
 
@@ -163,6 +195,8 @@ public class PlayerPushPull : MonoBehaviour, IResettable
     public bool TryGetBestTarget(out PushPullTarget best)
     {
         best = null;
+        if (_playerCamera == null)
+            return false;
 
         Ray ray = new Ray(_playerCamera.transform.position, _playerCamera.transform.forward);
 
@@ -179,7 +213,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             if (!col) continue;
 
             PushPullTarget t = col.GetComponentInParent<PushPullTarget>();
-            if (!t) continue;
+            if (!IsTargetInRange(t)) continue;
 
             Vector3 toCenter = col.bounds.center - ray.origin;
             float distanceAlongRay = Vector3.Dot(toCenter, ray.direction);
@@ -203,35 +237,46 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         return best != null;
     }
 
-    private void UpdateTargetFromCamera()
+    private bool IsTargetInRange(PushPullTarget target)
     {
-        _lastTarget = _currentTarget;
+        return target != null && target.isActiveAndEnabled && playerRb != null
+            && (target.WorldCenterOfMass - playerRb.worldCenterOfMass).sqrMagnitude <= maxRange * maxRange;
+    }
 
-        _currentTarget = null;
-
-        if (_playerCamera == null)
-            return;
-
-        if (TryGetBestTarget(out PushPullTarget bestTarget))
+    private void UpdateTarget()
+    {
+        // After the first successful force, keep the lock even if energy runs out briefly.
+        bool holdingLock = (_lockInput == LockInput.Push && _pushHeld)
+            || (_lockInput == LockInput.Pull && _pullHeld);
+        if (!holdingLock || !IsTargetInRange(_currentTarget))
         {
-            _currentTarget = bestTarget;
-            Collider col = _currentTarget.GetComponentInChildren<Collider>();
-            if (col != null)
-            {
-                _currentTargetOrigin = col.bounds.center;
-            }
+            _lockInput = LockInput.None;
+            TryGetBestTarget(out PushPullTarget aimedTarget);
+            if (!ReferenceEquals(aimedTarget, _currentTarget))
+                ChangeTarget(aimedTarget);
+
+            if (aimedTarget != null)
+                _acquiredAimDirection = _playerCamera.transform.forward;
         }
 
-        if (_currentTarget != null && _currentTarget != _lastTarget)
-        {
-            if (_lastTarget != null)
-                _lastTarget.Untarget();
+        if (_currentTarget != null)
+            _currentTargetOrigin = _currentTarget.ColliderCenter;
+    }
 
+    private void ChangeTarget(PushPullTarget target)
+    {
+        // Stop on the old target before changing which object receives force.
+        if (_isPulling)
+            StopPulling();
+        if (_isPushing)
+            StopPushing();
+
+        if (_currentTarget != null)
+            _currentTarget.Untarget();
+
+        _currentTarget = target;
+        if (_currentTarget != null)
             _currentTarget.Target();
-        }
-
-        if (_currentTarget == null && _lastTarget != null)
-            _lastTarget.Untarget();
     }
 
     private void HandlePushPull()
@@ -258,6 +303,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
             OnPush?.Invoke(true);
             _isPushing = true;
+            _lockInput = LockInput.Push;
             ApplyForce(_currentTarget, dir, isPull: false, baseImpulseStrength, ForceMode.Impulse);
             _currentTarget.RegisterImpulse(true);
 
@@ -272,6 +318,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
             _isPulling = true;
             OnPull?.Invoke(true);
+            _lockInput = LockInput.Pull;
             ApplyForce(_currentTarget, dir, isPull: true, baseImpulseStrength, ForceMode.Impulse);
             _currentTarget.RegisterImpulse(false);
 
@@ -317,6 +364,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             OnPush?.Invoke(false);
         }
 
+        _lockInput = isPull ? LockInput.Pull : LockInput.Push;
         ApplyForce(_currentTarget, direction, isPull, continuousAccelStrength * fraction, ForceMode.Acceleration);
         _currentTarget.RegisterImpulse(!isPull);
     }
@@ -354,10 +402,11 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         // Special rule: free coin -> only coin moves.
         if (target.Kind == PushPullTarget.TargetKind.Coin && !target.IsAnchored && target.Body != null)
         {
-            Vector3 coinDir = isPull ? targetDir : _playerCamera.transform.forward;
+            // A free coin keeps the aim direction from when its target was acquired.
+            Vector3 coinDirection = isPull ? targetDir : _acquiredAimDirection;
             float forceMultiplier = isPull ? target.PullForceMultiplier : 1f;
 
-            target.Body.AddForce(coinDir * forceStrength * forceMultiplier, forceMode);
+            target.Body.AddForce(coinDirection * forceStrength * forceMultiplier, forceMode);
 
             return;
         }
@@ -504,7 +553,6 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
         // Cached hit target each physics step.
         public PushPullTarget _currentTarget;
-        public PushPullTarget _lastTarget;
 
         public Vector3 _currentTargetOrigin;
     }
@@ -521,15 +569,15 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             _isPushing = _isPushing,
             _isPulling = _isPulling,
             _currentTarget = _currentTarget,
-            _lastTarget = _lastTarget,
             _currentTargetOrigin = _currentTargetOrigin
         };
     }
 
     public void RestoreInitialState()
     {
-        if (_lastTarget != null) { _lastTarget.Untarget(); }
         if (_currentTarget != null) { _currentTarget.Untarget(); }
+        _aimLine?.Hide();
+        _lockInput = LockInput.None;
 
         _playerCamera = _initial._playerCamera;
         _pushHeld = _initial._pushHeld;
@@ -539,7 +587,6 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         _isPushing = _initial._isPushing;
         _isPulling = _initial._isPulling;
         _currentTarget = _initial._currentTarget;
-        _lastTarget = _initial._lastTarget;
         _currentTargetOrigin = _initial._currentTargetOrigin;
 
         OnStopPull?.Invoke();
