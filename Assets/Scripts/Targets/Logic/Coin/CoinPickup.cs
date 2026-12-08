@@ -6,15 +6,14 @@ public class CoinPickup : MonoBehaviour
     [SerializeField] private Coin coin;
     [SerializeField] private PushPullTarget _pushPullTarget;
 
-    [Header("Tuning")]
-    [SerializeField] private float cooldownReductionAmount = 5.75f;
+    private bool _wasPulled;
+    private CoinShooter _shooter;
+    private int _shooterContacts;
 
-    private bool isPulling = false;
-    private CoinShooter currentCoinShooter = null;
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    private void Start()
     {
+        if (coin.Shooter != null)
+            coin.Shooter.TryGetComponent(out _shooter);
         coin.OnImpact += HandleImpact;
         coin.OnTrigger += HandleTrigger;
         coin.OnExitTrigger += HandleExitTrigger;
@@ -23,44 +22,30 @@ public class CoinPickup : MonoBehaviour
 
     private void HandleImpact(Collider c) 
     {
-        if (!c.GetComponent<CoinShooter>())
-        {
-            isPulling = false;
-        }
+        if (c.GetComponentInParent<CoinShooter>() != _shooter)
+            _wasPulled = false;
     }
 
     private void HandlePulled()
     {
-        isPulling = true;
-
-        if (currentCoinShooter != null)
-        {
-            currentCoinShooter.ReduceCooldown(cooldownReductionAmount);
-        }
+        _wasPulled = true;
+        if (_shooter != null && _shooterContacts > 0)
+            _shooter.RecoverCoin(coin);
     }
 
     private void HandleTrigger(Collider c)
     {
-        CoinShooter coinShooter = c.GetComponentInParent<CoinShooter>();
+        if (_shooter == null || c.GetComponentInParent<CoinShooter>() != _shooter)
+            return;
 
-        if (coinShooter != null)
-        {
-            currentCoinShooter = coinShooter;
-
-            if (isPulling) 
-            {
-                currentCoinShooter.ReduceCooldown(cooldownReductionAmount);
-            }
-        }
+        _shooterContacts++;
+        if (_wasPulled)
+            _shooter.RecoverCoin(coin);
     }
 
     private void HandleExitTrigger(Collider c)
     {
-        CoinShooter coinShooter = c.GetComponentInParent<CoinShooter>();
-
-        if (coinShooter != null)
-        {
-            currentCoinShooter = null;
-        }
+        if (_shooter != null && _shooterContacts > 0 && c.GetComponentInParent<CoinShooter>() == _shooter)
+            _shooterContacts--;
     }
 }

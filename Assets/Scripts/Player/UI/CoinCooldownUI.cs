@@ -6,6 +6,7 @@ using UnityEngine.UI;
 public sealed class CoinCooldownUI : MaskableGraphic
 {
     private const int k_RingSegments = 64;
+    private const float k_ReadyPulseDuration = 0.32f;
     private static readonly Color32 s_panel = new Color32(16, 21, 28, 232);
     private static readonly Color32 s_panelEdge = new Color32(123, 133, 143, 190);
     private static readonly Color32 s_track = new Color32(60, 69, 79, 255);
@@ -18,6 +19,32 @@ public sealed class CoinCooldownUI : MaskableGraphic
     [SerializeField] private CoinShooter _shooter;
 
     private float _progress = 1f;
+    private float _readyPulse;
+
+    private void Start()
+    {
+        if (_shooter == null)
+            return;
+
+        _progress = _shooter.CooldownProgress;
+        _shooter.OnCoinRecovered += HandleCoinRecovered;
+        SetVerticesDirty();
+    }
+
+    protected override void OnDestroy()
+    {
+        if (_shooter != null)
+            _shooter.OnCoinRecovered -= HandleCoinRecovered;
+
+        base.OnDestroy();
+    }
+
+    private void HandleCoinRecovered()
+    {
+        _progress = _shooter.CooldownProgress;
+        _readyPulse = k_ReadyPulseDuration;
+        SetVerticesDirty();
+    }
 
     private void Update()
     {
@@ -25,8 +52,15 @@ public sealed class CoinCooldownUI : MaskableGraphic
             return;
 
         float progress = _shooter.CooldownProgress;
-        if (_progress == progress)
+        bool wasPulsing = _readyPulse > 0f;
+        if (_progress == progress && !wasPulsing)
             return;
+
+        _readyPulse = Mathf.Max(0f, _readyPulse - Time.unscaledDeltaTime);
+        if (progress < 1f)
+            _readyPulse = 0f;
+        else if (_progress < 1f)
+            _readyPulse = k_ReadyPulseDuration;
 
         _progress = progress;
         SetVerticesDirty();
@@ -45,10 +79,23 @@ public sealed class CoinCooldownUI : MaskableGraphic
         AddArc(vertices, center, radius * 0.71f, radius * 0.84f, 1f, s_track);
         AddArc(vertices, center, radius * 0.71f, radius * 0.84f, _progress, s_charge);
 
-        AddArc(vertices, center, 0f, radius * 0.43f, 1f, ready ? s_charge : s_coolingCoin);
-        AddArc(vertices, center, 0f, radius * 0.35f, 1f, ready ? s_coinRim : s_track);
-        AddArc(vertices, center, 0f, radius * 0.31f, 1f, ready ? s_coinFace : s_coolingCoin);
-        AddEngraving(vertices, center, radius, ready ? s_engraving : s_panel);
+        float coinRadius = radius;
+        if (ready && _readyPulse > 0f)
+        {
+            float remaining = _readyPulse / k_ReadyPulseDuration;
+            float elapsed = 1f - remaining;
+            coinRadius *= 1f + 0.22f * Mathf.Sin(elapsed * Mathf.PI) * remaining;
+
+            Color32 ripple = s_charge;
+            ripple.a = (byte)(160f * remaining * remaining);
+            float rippleRadius = radius * Mathf.Lerp(0.52f, 0.95f, elapsed);
+            AddArc(vertices, center, rippleRadius - radius * 0.035f, rippleRadius, 1f, ripple);
+        }
+
+        AddArc(vertices, center, 0f, coinRadius * 0.43f, 1f, ready ? s_charge : s_coolingCoin);
+        AddArc(vertices, center, 0f, coinRadius * 0.35f, 1f, ready ? s_coinRim : s_track);
+        AddArc(vertices, center, 0f, coinRadius * 0.31f, 1f, ready ? s_coinFace : s_coolingCoin);
+        AddEngraving(vertices, center, coinRadius, ready ? s_engraving : s_panel);
     }
 
     private static void AddArc(VertexHelper mesh, Vector2 center, float innerRadius, float outerRadius,

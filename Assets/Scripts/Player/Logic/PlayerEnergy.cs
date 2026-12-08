@@ -29,6 +29,7 @@ public sealed class PlayerEnergy : MonoBehaviour, IEnergy, IResettable
     public bool CanRegen => Time.time >= _regenBlockedUntil;
 
     public event Action<float, float> OnEnergyChanged;
+    public event Action OnInsufficientEnergy;
 
     private float _current;
     private float _regenResumeAt;
@@ -76,7 +77,11 @@ public sealed class PlayerEnergy : MonoBehaviour, IEnergy, IResettable
     public bool TrySpendInstant(float amount)
     {
         if (amount <= 0f) return true;
-        if (_current < amount) return false;
+        if (_current < amount)
+        {
+            OnInsufficientEnergy?.Invoke();
+            return false;
+        }
 
         _current -= amount;
         AfterSpend();
@@ -103,6 +108,9 @@ public sealed class PlayerEnergy : MonoBehaviour, IEnergy, IResettable
             AfterSpend();
             RaiseChanged();
         }
+
+        if (paid < required)
+            OnInsufficientEnergy?.Invoke();
 
         return required <= 0f ? 1f : (paid / required);
     }

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public sealed class CoinShooter : MonoBehaviour, IResettable
@@ -20,6 +21,8 @@ public sealed class CoinShooter : MonoBehaviour, IResettable
     private float _nextShotTime;
     private bool _shotQueued = false;
     private Coin _currentCoin;
+
+    public event Action OnCoinRecovered;
 
     public float CooldownProgress => _shootCooldown > 0f
         ? 1f - Mathf.Clamp01((_nextShotTime - Time.time) / _shootCooldown)
@@ -69,9 +72,16 @@ public sealed class CoinShooter : MonoBehaviour, IResettable
         coin.Launch(inherited + (_muzzle.transform.forward * _shootSpeed), _coinSpinRadPerSec, _playerRigidbody);
     }
 
-    public void ReduceCooldown(float amount)
+    public void RecoverCoin(Coin coin)
     {
-        _nextShotTime -= amount;
+        if (coin == null || _currentCoin != coin)
+            return;
+
+        _currentCoin = null;
+        _nextShotTime = 0f;
+        coin.gameObject.SetActive(false);
+        Destroy(coin.gameObject);
+        OnCoinRecovered?.Invoke();
     }
 
     public void CaptureInitialState()
