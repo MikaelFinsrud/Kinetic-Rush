@@ -28,7 +28,11 @@ public sealed class SpeedLinesParticleController : MonoBehaviour
 
     [Tooltip("Speed at which scaling reaches 100% (normalized=1).")]
     [Min(0.01f)]
-    [SerializeField] private float speedForMax = 25f;
+    [SerializeField] private float speedForMax = 35f;
+
+    [Tooltip("Higher values shift more of the particle effect growth toward top speed.")]
+    [Range(0.1f, 6f)]
+    [SerializeField] private float _speedCurveGrowth = 2.5f;
 
     [Header("Emission Scaling")]
     [Tooltip("Emission rate at normalized speed 0 (when active). Usually 0.")]
@@ -38,15 +42,6 @@ public sealed class SpeedLinesParticleController : MonoBehaviour
     [Tooltip("Emission rate at normalized speed 1.")]
     [Min(0f)]
     [SerializeField] private float maxRateOverTime = 80f;
-
-    [Tooltip("Maps normalized speed (0..1) to emission intensity (0..1).")]
-    [SerializeField]
-    private AnimationCurve speedToEmissionCurve =
-        new AnimationCurve(
-            new Keyframe(0f, 0f),
-            new Keyframe(0.25f, 0.6f),
-            new Keyframe(1f, 1f)
-        );
 
     [Header("Particle Speed Scaling")]
     [Tooltip("Particle start speed at normalized speed 0 (when active).")]
@@ -59,15 +54,6 @@ public sealed class SpeedLinesParticleController : MonoBehaviour
 
     [SerializeField] private float minSpeedRadius = 20f;
     [SerializeField] private float maxSpeedRadius = 17f;
-
-    [Tooltip("Maps normalized speed (0..1) to particle speed intensity (0..1).")]
-    [SerializeField]
-    private AnimationCurve speedToParticleSpeedCurve =
-        new AnimationCurve(
-            new Keyframe(0f, 0f),
-            new Keyframe(0.2f, 0.7f),
-            new Keyframe(1f, 1f)
-        );
 
     [Header("Smoothing")]
     [Tooltip("How quickly values follow the target. Higher = snappier.")]
@@ -150,15 +136,10 @@ public sealed class SpeedLinesParticleController : MonoBehaviour
 
         if (_isActive)
         {
-            float t = Mathf.Clamp01(speed / speedForMax);
-
-            float e01 = Mathf.Clamp01(speedToEmissionCurve.Evaluate(t));
-            targetRate = Mathf.Lerp(minRateOverTime, maxRateOverTime, e01);
-
-            float s01 = Mathf.Clamp01(speedToParticleSpeedCurve.Evaluate(t));
-            targetStartSpeed = Mathf.Lerp(minParticleStartSpeed, maxParticleStartSpeed, s01);
-
-            targetRadius = Mathf.Lerp(minSpeedRadius, maxSpeedRadius, s01);
+            float intensity = SpeedEffectInput.EvaluateIntensity(speed, enableAt, speedForMax, _speedCurveGrowth);
+            targetRate = Mathf.Lerp(minRateOverTime, maxRateOverTime, intensity);
+            targetStartSpeed = Mathf.Lerp(minParticleStartSpeed, maxParticleStartSpeed, intensity);
+            targetRadius = Mathf.Lerp(minSpeedRadius, maxSpeedRadius, intensity);
         }
 
         // Exponential smoothing (stable, framerate independent)

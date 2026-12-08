@@ -7,6 +7,13 @@ public interface IVelocityProvider
 
 internal static class SpeedEffectInput
 {
+    public static float EvaluateIntensity(float speed, float startSpeed, float fullSpeed, float growth)
+    {
+        float t = Mathf.Clamp01((speed - startSpeed) / Mathf.Max(0.01f, fullSpeed - startSpeed));
+        float exponent = Mathf.Max(0.1f, growth);
+        return (Mathf.Exp(exponent * t) - 1f) / (Mathf.Exp(exponent) - 1f);
+    }
+
     public static float GetSpeed(Rigidbody body, CharacterController controller,
         MonoBehaviour customProvider, bool horizontalOnly)
     {

@@ -28,7 +28,8 @@ public sealed class SpeedFOVController : MonoBehaviour
     [SerializeField] private float maxExtraFov = 18f;
 
     [Min(0.01f)]
-    [SerializeField] private float speedForMaxFov = 20f;
+    [Tooltip("Speed at which FOV and motion blur reach their maximum intensity.")]
+    [SerializeField] private float speedForMaxFov = 35f;
 
     [Tooltip("Minimum speed required before FOV scaling starts.")]
     [Min(0f)]
@@ -38,15 +39,9 @@ public sealed class SpeedFOVController : MonoBehaviour
     [Min(0f)]
     [SerializeField] private float hysteresis = 0.5f;
 
-    [Tooltip("Maps normalized speed (0..1) to FOV intensity (0..1).")]
-    [SerializeField]
-    private AnimationCurve speedToFovCurve =
-        new AnimationCurve(
-            new Keyframe(0f, 0f),
-            new Keyframe(0.2f, 0.65f),
-            new Keyframe(0.5f, 0.88f),
-            new Keyframe(1f, 1f)
-        );
+    [Tooltip("Higher values shift more of the FOV and blur growth toward top speed.")]
+    [Range(0.1f, 6f)]
+    [SerializeField] private float _speedCurveGrowth = 2.5f;
 
     [Header("Smoothing")]
     [Tooltip("How quickly FOV follows the target. Lower = snappier, higher = smoother.")]
@@ -56,9 +51,6 @@ public sealed class SpeedFOVController : MonoBehaviour
     [Header("Motion Blur")]
     [Range(0f, 1f)]
     [SerializeField] private float _maxMotionBlur = 0.35f;
-
-    [Min(0.01f)]
-    [SerializeField] private float _speedForMaxMotionBlur = 25f;
 
     private float _currentFov;
     private float _fovVelocity;
@@ -147,8 +139,8 @@ public sealed class SpeedFOVController : MonoBehaviour
 
         if (_motionBlur != null)
         {
-            float blurSpeed = Mathf.Clamp01(speed / Mathf.Max(0.01f, _speedForMaxMotionBlur));
-            _motionBlur.intensity.value = Mathf.SmoothStep(0f, _maxMotionBlur, blurSpeed);
+            float intensity = SpeedEffectInput.EvaluateIntensity(speed, 0f, speedForMaxFov, _speedCurveGrowth);
+            _motionBlur.intensity.value = _maxMotionBlur * intensity;
         }
 
         // Activation with hysteresis to avoid flicker
@@ -162,9 +154,8 @@ public sealed class SpeedFOVController : MonoBehaviour
 
         if (_isActive)
         {
-            float t = Mathf.Clamp01(speed / speedForMaxFov);
-            float curve01 = Mathf.Clamp01(speedToFovCurve.Evaluate(t));
-            targetFov = baseFov + (maxExtraFov * curve01);
+            float intensity = SpeedEffectInput.EvaluateIntensity(speed, enableAt, speedForMaxFov, _speedCurveGrowth);
+            targetFov = baseFov + (maxExtraFov * intensity);
         }
 
         _currentFov = smoothTime <= 0f
