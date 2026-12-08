@@ -1,5 +1,7 @@
 using UnityEngine;
 using Unity.Cinemachine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 [DisallowMultipleComponent]
 public sealed class SpeedFOVController : MonoBehaviour
@@ -51,9 +53,19 @@ public sealed class SpeedFOVController : MonoBehaviour
     [Min(0f)]
     [SerializeField] private float smoothTime = 0.12f;
 
+    [Header("Motion Blur")]
+    [Range(0f, 1f)]
+    [SerializeField] private float _maxMotionBlur = 0.35f;
+
+    [Min(0.01f)]
+    [SerializeField] private float _speedForMaxMotionBlur = 25f;
+
     private float _currentFov;
     private float _fovVelocity;
     private bool _isActive;
+    private Volume _motionBlurVolume;
+    private VolumeProfile _motionBlurProfile;
+    private MotionBlur _motionBlur;
 
     private void Reset()
     {
@@ -86,12 +98,58 @@ public sealed class SpeedFOVController : MonoBehaviour
         {
             rigidbodySource = PlayerPushPull.Instance.GetComponentInParent<Rigidbody>();
         }
+
+        if (!TryGetComponent(out UniversalAdditionalCameraData cameraData)
+            || !cameraData.renderPostProcessing
+            || (cameraData.volumeLayerMask.value & (1 << gameObject.layer)) == 0)
+            return;
+
+        // Keep the speed effect independent of the level's lighting profile.
+        var volumeObject = new GameObject("Speed Motion Blur");
+        volumeObject.layer = gameObject.layer;
+        volumeObject.transform.SetParent(transform, false);
+        _motionBlurVolume = volumeObject.AddComponent<Volume>();
+        _motionBlurVolume.isGlobal = true;
+        _motionBlurVolume.priority = 10f;
+        _motionBlurProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+        _motionBlur = _motionBlurProfile.Add<MotionBlur>();
+        _motionBlur.intensity.Override(0f);
+        _motionBlur.mode.Override(MotionBlurMode.CameraOnly);
+        _motionBlur.quality.Override(MotionBlurQuality.Medium);
+        _motionBlur.clamp.Override(0.035f);
+        _motionBlurVolume.sharedProfile = _motionBlurProfile;
+    }
+
+    private void OnDisable()
+    {
+        if (_motionBlur != null)
+            _motionBlur.intensity.value = 0f;
+    }
+
+    private void OnDestroy()
+    {
+        if (_motionBlurVolume != null)
+        {
+            _motionBlurVolume.enabled = false;
+            Destroy(_motionBlurVolume.gameObject);
+        }
+
+        if (_motionBlur != null)
+            Destroy(_motionBlur);
+        if (_motionBlurProfile != null)
+            Destroy(_motionBlurProfile);
     }
 
     private void Update()
     {
         float speed = SpeedEffectInput.GetSpeed(rigidbodySource, characterControllerSource,
             customVelocityProvider, useHorizontalSpeed);
+
+        if (_motionBlur != null)
+        {
+            float blurSpeed = Mathf.Clamp01(speed / Mathf.Max(0.01f, _speedForMaxMotionBlur));
+            _motionBlur.intensity.value = Mathf.SmoothStep(0f, _maxMotionBlur, blurSpeed);
+        }
 
         // Activation with hysteresis to avoid flicker
         float enableAt = minSpeedToEnable;

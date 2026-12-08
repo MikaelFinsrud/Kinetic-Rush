@@ -227,6 +227,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
+--- !u!54 &3346216661820999141 stripped
+Rigidbody:
+  m_CorrespondingSourceObject: {fileID: 2622056009189611534, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
+  m_PrefabInstance: {fileID: 726007937951686123}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &3421828081732592580 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2697527386892271151, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
@@ -363,6 +368,14 @@ PrefabInstance:
       propertyPath: targetCamera
       value: 
       objectReference: {fileID: 9207915430183084729}
+    - target: {fileID: 3854922216556653730, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _maxMotionBlur
+      value: 0.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 3854922216556653730, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: rigidbodySource
+      value: 
+      objectReference: {fileID: 3346216661820999141}
     - target: {fileID: 4967679454192085805, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -478,6 +491,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: Camera overlay
       objectReference: {fileID: 0}
+    - target: {fileID: 5021149329561685847, guid: b1e9a45348bfacd479fc6617a1faaa19, type: 3}
+      propertyPath: InitialModule.startColor.minColor.b
+      value: 0.495283
+      objectReference: {fileID: 0}
+    - target: {fileID: 5021149329561685847, guid: b1e9a45348bfacd479fc6617a1faaa19, type: 3}
+      propertyPath: InitialModule.startColor.minColor.g
+      value: 0.495283
+      objectReference: {fileID: 0}
+    - target: {fileID: 5539985752520120850, guid: b1e9a45348bfacd479fc6617a1faaa19, type: 3}
+      propertyPath: rigidbodySource
+      value: 
+      objectReference: {fileID: 3346216661820999141}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
