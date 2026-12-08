@@ -10,6 +10,7 @@ using UnityEngine;
 public partial class KineticPlayerMotor : MonoBehaviour, IResettable
 {
     public static KineticPlayerMotor Instance { get; private set; }
+    public Vector3 Velocity => _rb != null ? _rb.linearVelocity : Vector3.zero;
     public event System.Action OnMovement;
 
     [Header("References")]

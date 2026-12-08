@@ -305,6 +305,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             OnPush?.Invoke(true);
             _isPushing = true;
             _lockInput = LockInput.Push;
+            _currentTarget.BeginPush();
             ApplyForce(_currentTarget, dir, isPull: false, baseImpulseStrength, ForceMode.Impulse);
             _currentTarget.RegisterImpulse(true);
 
@@ -366,6 +367,9 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         }
 
         _lockInput = isPull ? LockInput.Pull : LockInput.Push;
+        if (!isPull && _pushPressedThisFrame)
+            _currentTarget.BeginPush();
+
         ApplyForce(_currentTarget, direction, isPull, continuousAccelStrength * fraction, ForceMode.Acceleration);
         _currentTarget.RegisterImpulse(!isPull);
     }
@@ -390,14 +394,13 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             return;
         }
 
-        if (target.Kind != PushPullTarget.TargetKind.GenericAlwaysAnchored && !target.IsAnchored && IsTargetBlocked(target, targetDir))
+        if (target.Kind != PushPullTarget.TargetKind.GenericAlwaysAnchored)
         {
-            target.SetAnchored(true);
-        }
-
-        if (target.Kind != PushPullTarget.TargetKind.GenericAlwaysAnchored && target.IsAnchored && !IsTargetBlocked(target, targetDir))
-        {
-            target.SetAnchored(false);
+            bool canAnchor = isPull || !target.IsPushReactionSuppressed;
+            bool stickToSurface = !isPull && target.IsCoinTouchingSolidSurface;
+            bool blocked = stickToSurface || (canAnchor && IsTargetBlocked(target, targetDir));
+            if (target.IsAnchored != blocked)
+                target.SetAnchored(blocked);
         }
 
         // Special rule: free coin -> only coin moves.
@@ -420,7 +423,8 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         // Anchored targets: only move the player.
         if (anchoredForThisInteraction)
         {
-            AddForcePlayer(playerImpulse, forceMode);
+            if (isPull || !target.IsPushReactionSuppressed)
+                AddForcePlayer(playerImpulse, forceMode);
             return;
         }
 
@@ -483,6 +487,10 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             // No environment in this direction at all.
             return false;
         }
+
+        // Let coins strike destructibles instead of treating them as rigid anchors.
+        if (target.Kind == PushPullTarget.TargetKind.Coin && envHit.collider.GetComponentInParent<IBreakable>() != null)
+            return false;
 
         // Ray back from environment towards targets, but only a *short* distance
         // Start slightly "inside" the gap towards the target so we don't sit exactly on the environment plane.

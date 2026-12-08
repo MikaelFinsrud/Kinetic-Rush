@@ -23,9 +23,15 @@ public class PushPullTarget : MonoBehaviour, IResettable
     private float _nextPushImpulseTime;
     private float _nextPullImpulseTime;
     private Collider _targetCollider;
+    private Coin _coin;
 
     public TargetKind Kind => kind;
     public bool IsAnchored { get; private set; }
+    internal bool IsPushReactionSuppressed { get; private set; }
+    internal bool IsCoinTouchingSolidSurface => _coin != null && _coin.IsTouchingSolidSurface;
+
+    internal void SuppressPushReaction() => IsPushReactionSuppressed = true;
+    internal void BeginPush() => IsPushReactionSuppressed = false;
 
     public Rigidbody Body { get; private set; }
     public Vector3 ColliderCenter => _targetCollider != null ? _targetCollider.bounds.center : transform.position;
@@ -100,6 +106,8 @@ public class PushPullTarget : MonoBehaviour, IResettable
     {
         Body = GetComponentInParent<Rigidbody>();
         _targetCollider = GetComponentInChildren<Collider>();
+        if (kind == TargetKind.Coin)
+            TryGetComponent(out _coin);
         IsAnchored = kind == TargetKind.GenericAlwaysAnchored;
     }
 
@@ -164,6 +172,7 @@ public class PushPullTarget : MonoBehaviour, IResettable
 
     public void RestoreInitialState()
     {
+        IsPushReactionSuppressed = false;
         interactionMass = _initial.interactionMass;
         _nextPushImpulseTime = _initial._nextPushImpulseTime;
         _nextPullImpulseTime = _initial._nextPullImpulseTime;

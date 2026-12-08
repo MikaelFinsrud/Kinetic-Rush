@@ -23,6 +23,15 @@ public sealed class LevelRunManager : MonoBehaviour, IResettable
 
     public RunState State { get; private set; }
     public DeathCause? FailureCause { get; private set; }
+    public float PlayerHorizontalSpeed
+    {
+        get
+        {
+            Vector3 velocity = _motor != null ? _motor.Velocity : Vector3.zero;
+            velocity.y = 0f;
+            return velocity.magnitude;
+        }
+    }
     public int CheckpointsReached => _checkpoints != null ? _checkpoints.CheckpointsReached : 0;
     public int TotalCheckpoints => _checkpoints != null ? _checkpoints.TotalCheckpoints : 0;
     public double ElapsedSeconds => State == RunState.Running ? Time.timeAsDouble - _startedAt : _finalTime;

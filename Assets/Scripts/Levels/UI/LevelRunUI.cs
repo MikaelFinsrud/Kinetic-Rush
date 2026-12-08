@@ -5,6 +5,8 @@ using UnityEngine.UI;
 
 public sealed class LevelRunUI : MonoBehaviour
 {
+    private const float k_SpeedRowHeight = 22f;
+
     [SerializeField] private LevelRunManager _run;
     [SerializeField] private GameObject _clock;
     [SerializeField] private Text _timer;
@@ -16,9 +18,11 @@ public sealed class LevelRunUI : MonoBehaviour
     private string _completionHeading;
     private Color _completionHeadingColor;
     private int _completionDetailFontSize;
+    private Text _speed;
 
     private Coroutine _refresh;
     private long _lastMilliseconds = -1;
+    private int _lastSpeedTenths = -1;
     private int _lastReached = -1;
     private int _lastTotal = -1;
     private LevelRunManager.RunState? _lastState;
@@ -35,11 +39,26 @@ public sealed class LevelRunUI : MonoBehaviour
             _completionHeading = _resultsHeading.text;
             _completionHeadingColor = _resultsHeading.color;
         }
+
+        if (_clock != null && _status != null && _clock.transform is RectTransform clockRect)
+        {
+            RectTransform statusRect = _status.rectTransform;
+            _speed = Instantiate(_status, statusRect.parent, false);
+            _speed.name = "Current Speed";
+            _speed.text = "0.0 u/s";
+            _speed.fontSize = 15;
+            _speed.fontStyle = FontStyle.Normal;
+            _speed.raycastTarget = false;
+
+            statusRect.anchoredPosition += Vector2.down * k_SpeedRowHeight;
+            clockRect.sizeDelta += Vector2.up * k_SpeedRowHeight;
+        }
     }
 
     private void OnEnable()
     {
         _lastMilliseconds = -1;
+        _lastSpeedTenths = -1;
         _lastState = null;
         _refresh = StartCoroutine(Refresh());
     }
@@ -98,6 +117,16 @@ public sealed class LevelRunUI : MonoBehaviour
                 _finalTime.text = failed ? DescribeDeath(_run.FailureCause) : _timer.text;
             }
             _results.SetActive(showResults);
+        }
+
+        if (_speed != null && (state == LevelRunManager.RunState.Waiting || state == LevelRunManager.RunState.Running))
+        {
+            int speedTenths = Mathf.RoundToInt(_run.PlayerHorizontalSpeed * 10f);
+            if (speedTenths != _lastSpeedTenths)
+            {
+                _speed.text = $"{speedTenths / 10f:0.0} u/s";
+                _lastSpeedTenths = speedTenths;
+            }
         }
 
         if (state != _lastState || reached != _lastReached || total != _lastTotal)

@@ -1,6 +1,7 @@
 using KineticRush.Physics;
 using UnityEngine;
 using System;
+using System.Collections.Generic;
 
 [DisallowMultipleComponent]
 public sealed class Coin : MonoBehaviour, IResettable
@@ -18,7 +19,22 @@ public sealed class Coin : MonoBehaviour, IResettable
 
     private float _noImpulseBackToPlayerTime;
     private bool _canImpulseBackToPlayer;
+    private readonly HashSet<Collider> _solidSurfaceContacts = new();
     public bool isAttached = false;
+
+    internal bool IsTouchingSolidSurface
+    {
+        get
+        {
+            foreach (Collider surface in _solidSurfaceContacts)
+            {
+                if (surface != null && surface.enabled && surface.gameObject.activeInHierarchy)
+                    return true;
+            }
+
+            return false;
+        }
+    }
 
     public event Action<Collider> OnImpact;
     public event Action<Collider> OnTrigger;
@@ -51,13 +67,54 @@ public sealed class Coin : MonoBehaviour, IResettable
         // Take first contact (you can average normals if you want)
         AlignFlatToSurfaceNormal(c.GetContact(0).normal);
 
+        bool hitBreakable = c.collider.GetComponentInParent<IBreakable>() != null;
+        if (hitBreakable)
+        {
+            _canImpulseBackToPlayer = false;
+            _pushPullTarget.SuppressPushReaction();
+        }
+        else
+        {
+            UpdateSolidSurfaceContact(c);
+        }
+
         bool hitCoinTarget = HandleImpact(c);
 
-        if (!hitCoinTarget && _canImpulseBackToPlayer && Time.time <= _noImpulseBackToPlayerTime)
+        if (!hitBreakable && !hitCoinTarget && _canImpulseBackToPlayer && Time.time <= _noImpulseBackToPlayerTime)
         {
             ImpulseBackToPlayer();
             _canImpulseBackToPlayer = false;
         }
+    }
+
+    private void OnCollisionStay(Collision collision)
+    {
+        UpdateSolidSurfaceContact(collision);
+    }
+
+    private void OnCollisionExit(Collision collision)
+    {
+        _solidSurfaceContacts.Remove(collision.collider);
+    }
+
+    private void UpdateSolidSurfaceContact(Collision collision)
+    {
+        Collider surface = collision.collider;
+        Rigidbody body = surface.attachedRigidbody;
+        if ((body == null || body.isKinematic) && surface.GetComponentInParent<IBreakable>() == null)
+        {
+            for (int i = 0; i < collision.contactCount; i++)
+            {
+                // Upward and sideways contact normals support the coin against a floor or wall.
+                if (collision.GetContact(i).normal.y >= -0.25f)
+                {
+                    _solidSurfaceContacts.Add(surface);
+                    return;
+                }
+            }
+        }
+
+        _solidSurfaceContacts.Remove(surface);
     }
 
     private void OnTriggerEnter(Collider other)
@@ -129,6 +186,9 @@ public sealed class Coin : MonoBehaviour, IResettable
 
     private void HandleImpulse()
     {
+        if (_pushPullTarget.IsPushReactionSuppressed)
+            return;
+
         _noImpulseBackToPlayerTime = Time.time + impulseBackToPlayerBuffer;
         _canImpulseBackToPlayer = true;
     }
