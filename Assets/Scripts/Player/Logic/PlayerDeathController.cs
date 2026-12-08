@@ -12,11 +12,6 @@ public sealed class PlayerDeathController : MonoBehaviour, IDeathReceiver, IRese
     [SerializeField] private Rigidbody _rb;
     [SerializeField] private MonoBehaviour[] _disableOnDeath; // movement, input, etc.
 
-    [Header("Restart")]
-    [SerializeField] private float _restartDelaySeconds = 1f; // keep 0 for instant
-
-    private float _restartAtTime = -1f;
-
     public void Kill(in KillInfo info)
     {
         if (IsDead) return;
@@ -33,34 +28,6 @@ public sealed class PlayerDeathController : MonoBehaviour, IDeathReceiver, IRese
         }
 
         Died?.Invoke(info);
-
-        if (_restartDelaySeconds <= 0f)
-        {
-            InstantRestart();
-        }
-        else
-        {
-            _restartAtTime = Time.unscaledTime + _restartDelaySeconds;
-        }
-    }
-
-    private void Update()
-    {
-        if (!IsDead) return;
-        if (_restartAtTime > 0f && Time.unscaledTime >= _restartAtTime)
-            InstantRestart();
-    }
-
-    private void InstantRestart()
-    {
-        _restartAtTime = -1f;
-
-        SetGameplayScriptsEnabled(true);
-
-        if (RestartLevelManager.Instance != null)
-        {
-            RestartLevelManager.Instance.RestartLevel();
-        }
     }
 
     private void SetGameplayScriptsEnabled(bool enabled)
@@ -85,6 +52,5 @@ public sealed class PlayerDeathController : MonoBehaviour, IDeathReceiver, IRese
         SetGameplayScriptsEnabled(true);
 
         IsDead = false;
-        _restartAtTime = -1f;
     }
 }

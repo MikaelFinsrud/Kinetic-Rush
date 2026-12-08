@@ -7,22 +7,31 @@ public sealed class LevelRunManager : MonoBehaviour, IResettable
     {
         Waiting,
         Running,
-        Complete
+        Complete,
+        Failed
     }
 
     [SerializeField] private CheckpointManager _checkpoints;
     [SerializeField] private KineticPlayerMotor _motor;
     [SerializeField] private PlayerPushPull _pushPull;
 
+    private PlayerDeathController _death;
     private double _startedAt;
     private double _finalTime;
-    private float _timeScaleBeforeCompletion;
-    private bool _pausedForCompletion;
+    private float _timeScaleBeforeResults;
+    private bool _pausedForResults;
 
     public RunState State { get; private set; }
+    public DeathCause? FailureCause { get; private set; }
     public int CheckpointsReached => _checkpoints != null ? _checkpoints.CheckpointsReached : 0;
     public int TotalCheckpoints => _checkpoints != null ? _checkpoints.TotalCheckpoints : 0;
     public double ElapsedSeconds => State == RunState.Running ? Time.timeAsDouble - _startedAt : _finalTime;
+
+    private void Awake()
+    {
+        if (_motor != null)
+            _death = _motor.GetComponentInParent<PlayerDeathController>();
+    }
 
     private void OnEnable()
     {
@@ -36,8 +45,10 @@ public sealed class LevelRunManager : MonoBehaviour, IResettable
         _motor.OnMovement += StartRun;
         _pushPull.OnPlayerForceApplied += StartRun;
         _checkpoints.OnAllCheckpointsReached += CompleteRun;
+        if (_death != null)
+            _death.Died += FailRun;
 
-        if (State == RunState.Complete)
+        if (State == RunState.Complete || State == RunState.Failed)
             PauseSimulation();
     }
 
@@ -49,6 +60,8 @@ public sealed class LevelRunManager : MonoBehaviour, IResettable
             _pushPull.OnPlayerForceApplied -= StartRun;
         if (_checkpoints != null)
             _checkpoints.OnAllCheckpointsReached -= CompleteRun;
+        if (_death != null)
+            _death.Died -= FailRun;
         ResumeSimulation();
     }
 
@@ -76,18 +89,29 @@ public sealed class LevelRunManager : MonoBehaviour, IResettable
 
     private void PauseSimulation()
     {
-        _timeScaleBeforeCompletion = Time.timeScale;
-        _pausedForCompletion = true;
+        _timeScaleBeforeResults = Time.timeScale;
+        _pausedForResults = true;
         Time.timeScale = 0f;
     }
 
     private void ResumeSimulation()
     {
-        if (!_pausedForCompletion)
+        if (!_pausedForResults)
             return;
 
-        Time.timeScale = _timeScaleBeforeCompletion;
-        _pausedForCompletion = false;
+        Time.timeScale = _timeScaleBeforeResults;
+        _pausedForResults = false;
+    }
+
+    private void FailRun(KillInfo info)
+    {
+        if (State == RunState.Complete || State == RunState.Failed)
+            return;
+
+        _finalTime = ElapsedSeconds;
+        FailureCause = info.Cause;
+        State = RunState.Failed;
+        PauseSimulation();
     }
 
     public void CaptureInitialState()
@@ -98,6 +122,7 @@ public sealed class LevelRunManager : MonoBehaviour, IResettable
     {
         ResumeSimulation();
         State = RunState.Waiting;
+        FailureCause = null;
         _startedAt = 0d;
         _finalTime = 0d;
     }

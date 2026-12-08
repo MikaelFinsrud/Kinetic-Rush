@@ -12,11 +12,30 @@ public sealed class LevelRunUI : MonoBehaviour
     [SerializeField] private GameObject _results;
     [SerializeField] private Text _finalTime;
 
+    private Text _resultsHeading;
+    private string _completionHeading;
+    private Color _completionHeadingColor;
+    private int _completionDetailFontSize;
+
     private Coroutine _refresh;
     private long _lastMilliseconds = -1;
     private int _lastReached = -1;
     private int _lastTotal = -1;
     private LevelRunManager.RunState? _lastState;
+
+    private void Awake()
+    {
+        // The completion panel already provides a heading, detail line, and restart prompt.
+        if (_finalTime != null)
+            _completionDetailFontSize = _finalTime.fontSize;
+
+        Transform heading = _finalTime != null ? _finalTime.transform.parent.Find("Heading") : null;
+        if (heading != null && heading.TryGetComponent(out _resultsHeading))
+        {
+            _completionHeading = _resultsHeading.text;
+            _completionHeadingColor = _resultsHeading.color;
+        }
+    }
 
     private void OnEnable()
     {
@@ -63,12 +82,22 @@ public sealed class LevelRunUI : MonoBehaviour
 
         if (state != _lastState)
         {
-            bool complete = state == LevelRunManager.RunState.Complete;
+            bool failed = state == LevelRunManager.RunState.Failed;
+            bool showResults = failed || state == LevelRunManager.RunState.Complete;
             if (_clock != null)
-                _clock.SetActive(!complete);
-            _results.SetActive(complete);
-            if (complete)
-                _finalTime.text = _timer.text;
+                _clock.SetActive(!showResults);
+            if (showResults)
+            {
+                if (_resultsHeading != null)
+                {
+                    _resultsHeading.text = failed ? "GAME OVER" : _completionHeading;
+                    _resultsHeading.color = failed ? new Color(1f, 0.36f, 0.32f) : _completionHeadingColor;
+                }
+
+                _finalTime.fontSize = failed ? Mathf.Min(26, _completionDetailFontSize) : _completionDetailFontSize;
+                _finalTime.text = failed ? DescribeDeath(_run.FailureCause) : _timer.text;
+            }
+            _results.SetActive(showResults);
         }
 
         if (state != _lastState || reached != _lastReached || total != _lastTotal)
@@ -82,4 +111,14 @@ public sealed class LevelRunUI : MonoBehaviour
         _lastReached = reached;
         _lastTotal = total;
     }
+
+    private static string DescribeDeath(DeathCause? cause) => cause switch
+    {
+        DeathCause.Spikes => "Hit spikes",
+        DeathCause.Lava => "Touched lava",
+        DeathCause.Laser => "Hit a laser",
+        DeathCause.Crusher => "Crushed",
+        DeathCause.OutOfBounds => "Went out of bounds",
+        _ => "Entered a hazard"
+    };
 }

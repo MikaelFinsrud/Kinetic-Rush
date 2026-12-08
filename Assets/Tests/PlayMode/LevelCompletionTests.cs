@@ -95,6 +95,54 @@ public sealed class LevelCompletionTests
         Time.timeScale = _initialTimeScale;
     }
 
+    [UnityTest]
+    public IEnumerator SolidHazardShowsGameOverUntilRestart() => HazardShowsGameOverUntilRestart(false);
+
+    [UnityTest]
+    public IEnumerator TriggerHazardShowsGameOverUntilRestart() => HazardShowsGameOverUntilRestart(true);
+
+    private IEnumerator HazardShowsGameOverUntilRestart(bool isTrigger)
+    {
+        _initialTimeScale = Time.timeScale;
+        yield return SceneManager.LoadSceneAsync("SampleScene", LoadSceneMode.Single);
+        yield return null;
+
+        var run = FindComponent("LevelRunManager");
+        var death = FindComponent("PlayerDeathController");
+        var restart = FindComponent("RestartLevelManager");
+        var panel = GameObject.Find("LevelRunHUD").transform.Find("LevelComplete");
+        var card = panel.Find("ResultFrame/ResultCard");
+
+        var hazard = new GameObject("Test Hazard");
+        var collider = hazard.AddComponent<BoxCollider>();
+        collider.isTrigger = isTrigger;
+        var contact = hazard.AddComponent(GameType("ContactHazard"));
+        var cause = Field(contact, "_cause");
+        cause.SetValue(contact, Enum.Parse(cause.FieldType, "Lava"));
+        hazard.transform.position = death.GetComponent<Collider>().bounds.center;
+        Physics.SyncTransforms();
+
+        float deadline = Time.realtimeSinceStartup + 2f;
+        while (!panel.gameObject.activeSelf && Time.realtimeSinceStartup < deadline)
+            yield return null;
+
+        Assert.That(Read<bool>(death, "IsDead"), Is.True);
+        Assert.That(Read<object>(run, "State").ToString(), Is.EqualTo("Failed"));
+        Assert.That(Time.timeScale, Is.Zero);
+        Assert.That(panel.gameObject.activeSelf, Is.True);
+        Assert.That(ReadText(card.Find("Heading")), Is.EqualTo("GAME OVER"));
+        Assert.That(ReadText(card.Find("FinalTime")), Is.EqualTo("Touched lava"));
+
+        hazard.SetActive(false);
+        restart.GetType().GetMethod("RestartLevel").Invoke(restart, null);
+        yield return new WaitForSecondsRealtime(0.1f);
+
+        Assert.That(Time.timeScale, Is.EqualTo(_initialTimeScale));
+        Assert.That(Read<bool>(death, "IsDead"), Is.False);
+        Assert.That(Read<object>(run, "State").ToString(), Is.EqualTo("Waiting"));
+        Assert.That(panel.gameObject.activeSelf, Is.False);
+    }
+
     private static void SimulateMovement(Component motor)
     {
         FieldInfo field = Field(motor, "_state");

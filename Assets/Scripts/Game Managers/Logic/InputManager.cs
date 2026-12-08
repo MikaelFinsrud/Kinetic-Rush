@@ -35,6 +35,21 @@ public class InputManager : MonoBehaviour
         OnJumpActionPerformed?.Invoke();
     }
 
+    private void OnDestroy()
+    {
+        if (_playerInputActions != null)
+        {
+            _playerInputActions.Player.Jump.performed -= JumpPerformed;
+            _playerInputActions.Player.Slide.performed -= SlidePerformed;
+            _playerInputActions.Player.Slide.canceled -= SlideCanceled;
+            _playerInputActions.Player.Disable();
+            _playerInputActions.Dispose();
+        }
+
+        if (Instance == this)
+            Instance = null;
+    }
+
     private void SlidePerformed(InputAction.CallbackContext context)
     {
         OnSlideActionStarted?.Invoke();
