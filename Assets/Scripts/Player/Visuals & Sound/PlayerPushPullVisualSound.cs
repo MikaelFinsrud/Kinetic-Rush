@@ -46,12 +46,12 @@ public class PlayerPushPullVisualSound : MonoBehaviour
         {
             handAnimator.SetTrigger(trigger);
             handAnimator.SetBool(active, true);
+            audioSource.pitch = Random.Range(1.4f, 1.7f);
+            audioSource.Play();
         }
-
-        audioSource.pitch = Random.Range(1.4f, 1.7f);
-        audioSource.Play();
-
-        if (!isImpulse)
+        else
+        {
             handAnimator.SetBool(active, true);
+        }
     }
 }
