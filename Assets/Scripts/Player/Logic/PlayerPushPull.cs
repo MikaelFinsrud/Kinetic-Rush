@@ -1,6 +1,7 @@
 ﻿using System;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Serialization;
 
 [RequireComponent(typeof(Rigidbody))]
 public class PlayerPushPull : MonoBehaviour, IResettable
@@ -29,6 +30,19 @@ public class PlayerPushPull : MonoBehaviour, IResettable
     [Min(0f)][SerializeField] private float _continuousCostPerSecond = 12f;
 
     [Header("Push/Pull Tuning")]
+    [Range(0f, 1f)]
+    [Tooltip("Fraction of the allowed turn applied to horizontal momentum when a push or pull starts.")]
+    [FormerlySerializedAs("_directionChangeControl")]
+    [SerializeField] private float _horizontalDirectionChangeControl = 0.5f;
+
+    [Range(0f, 1f)]
+    [Tooltip("Fraction of the pitch change applied when a push or pull starts, preserving total speed before the force is added.")]
+    [SerializeField] private float _verticalDirectionChangeControl = 0.5f;
+
+    [Range(0f, 360f)]
+    [Tooltip("Total redirect arc centered on travel. 180 allows 90 degrees to either side. 360 allows redirects in any direction.")]
+    [SerializeField] private float _momentumRedirectArc = 180f;
+
     [SerializeField] private float upwardPushPullMultiplier = 1.5f; // 1 = normal, <1 = weaker up, >1 = stronger up
     [SerializeField] private float pushPullSoftCapSpeed = 20f;      // speed along the force dir where we start heavily diminishing
     [SerializeField] private float minPushPullMultiplier = 0.15f;   // never scale below this
@@ -306,7 +320,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             _isPushing = true;
             _lockInput = LockInput.Push;
             _currentTarget.BeginPush();
-            ApplyForce(_currentTarget, dir, isPull: false, baseImpulseStrength, ForceMode.Impulse);
+            ApplyForce(_currentTarget, dir, isPull: false, baseImpulseStrength, ForceMode.Impulse, redirectMomentum: true);
             _currentTarget.RegisterImpulse(true);
 
             return;
@@ -321,7 +335,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             _isPulling = true;
             OnPull?.Invoke(true);
             _lockInput = LockInput.Pull;
-            ApplyForce(_currentTarget, dir, isPull: true, baseImpulseStrength, ForceMode.Impulse);
+            ApplyForce(_currentTarget, dir, isPull: true, baseImpulseStrength, ForceMode.Impulse, redirectMomentum: true);
             _currentTarget.RegisterImpulse(false);
 
             return;
@@ -370,14 +384,18 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         if (!isPull && _pushPressedThisFrame)
             _currentTarget.BeginPush();
 
-        ApplyForce(_currentTarget, direction, isPull, continuousAccelStrength * fraction, ForceMode.Acceleration);
+        bool startsWithPress = isPull ? _pullPressedThisFrame : _pushPressedThisFrame;
+        ApplyForce(_currentTarget, direction, isPull, continuousAccelStrength * fraction, ForceMode.Acceleration,
+            redirectMomentum: startsWithPress);
         _currentTarget.RegisterImpulse(!isPull);
     }
 
-    private void ApplyForce(PushPullTarget target, Vector3 dirPlayerToTarget, bool isPull, float forceStrength, ForceMode forceMode, bool onlyPlayer = false)
+    private void ApplyForce(PushPullTarget target, Vector3 dirPlayerToTarget, bool isPull, float forceStrength,
+        ForceMode forceMode, bool onlyPlayer = false, bool redirectMomentum = false)
     {
         Vector3 playerDir = isPull ? dirPlayerToTarget : -dirPlayerToTarget;
         Vector3 targetDir = isPull ? -dirPlayerToTarget : dirPlayerToTarget;
+        Vector3 redirectDirection = redirectMomentum ? playerDir : Vector3.zero;
 
         Vector3 playerImpulse = playerDir * forceStrength;
 
@@ -424,7 +442,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         if (anchoredForThisInteraction)
         {
             if (isPull || !target.IsPushReactionSuppressed)
-                AddForcePlayer(playerImpulse, forceMode);
+                AddForcePlayer(playerImpulse, forceMode, redirectDirection);
             return;
         }
 
@@ -437,7 +455,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
         if (isPull) { targetImpulse *= target.PullForceMultiplier; }
 
-        AddForcePlayer(playerImpulse, forceMode);
+        AddForcePlayer(playerImpulse, forceMode, redirectDirection);
 
         if (target.Body != null)
         {
@@ -450,11 +468,54 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         return (targetOrigin - playerRb.worldCenterOfMass).normalized;
     }
 
-    private void AddForcePlayer(Vector3 playerImpulse, ForceMode forceMode)
+    private void AddForcePlayer(Vector3 playerImpulse, ForceMode forceMode, Vector3 redirectDirection = default)
     {
         playerRb.AddForce(playerImpulse, forceMode);
         if (!playerRb.isKinematic && playerImpulse.sqrMagnitude > 0f)
+        {
+            if ((_horizontalDirectionChangeControl > 0f || _verticalDirectionChangeControl > 0f)
+                && redirectDirection != Vector3.zero)
+            {
+                Vector3 change = CalculateRedirectVelocityChange(playerRb.linearVelocity, redirectDirection,
+                    _horizontalDirectionChangeControl, _verticalDirectionChangeControl, _momentumRedirectArc);
+                if (change != Vector3.zero)
+                    playerRb.AddForce(change, ForceMode.VelocityChange);
+            }
+
             OnPlayerForceApplied?.Invoke();
+        }
+    }
+
+    private static Vector3 CalculateRedirectVelocityChange(Vector3 velocity, Vector3 direction,
+        float horizontalControl, float verticalControl, float redirectArc)
+    {
+        float maxTurn = Mathf.Clamp(redirectArc, 0f, 360f) * 0.5f;
+        Vector3 flatVelocity = new Vector3(velocity.x, 0f, velocity.z);
+        Vector3 flatDirection = new Vector3(direction.x, 0f, direction.z);
+        Vector3 steeredFlatVelocity = flatVelocity;
+        if (horizontalControl > 0f && flatVelocity.sqrMagnitude >= 0.0001f
+            && flatDirection.sqrMagnitude >= 0.0001f)
+        {
+            float turn = Vector3.SignedAngle(flatVelocity, flatDirection, Vector3.up);
+            if (Mathf.Abs(turn) <= maxTurn)
+                steeredFlatVelocity = Quaternion.AngleAxis(turn * Mathf.Clamp01(horizontalControl), Vector3.up) * flatVelocity;
+        }
+
+        Vector3 redirected = steeredFlatVelocity + Vector3.up * velocity.y;
+        if (verticalControl <= 0f || velocity.sqrMagnitude < 0.0001f || Vector3.Angle(velocity, direction) > maxTurn)
+            return redirected - velocity;
+
+        var currentPitch = new Vector2(flatVelocity.magnitude, velocity.y);
+        var targetPitch = new Vector2(flatDirection.magnitude, direction.y);
+        if (Vector2.Angle(currentPitch, targetPitch) > maxTurn)
+            return redirected - velocity;
+
+        float pitch = Mathf.Lerp(Mathf.Atan2(currentPitch.y, currentPitch.x),
+            Mathf.Atan2(targetPitch.y, targetPitch.x), verticalControl);
+        Vector3 heading = steeredFlatVelocity.sqrMagnitude > 0f ? steeredFlatVelocity.normalized : flatDirection.normalized;
+        float speed = velocity.magnitude;
+        redirected = speed * (heading * Mathf.Max(0f, Mathf.Cos(pitch)) + Vector3.up * Mathf.Sin(pitch));
+        return redirected - velocity;
     }
 
     public void ImpulseBackToPlayer(PushPullTarget target)

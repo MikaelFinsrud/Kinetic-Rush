@@ -7,6 +7,60 @@ using Object = UnityEngine.Object;
 
 public sealed class PushPullTargetLockTests
 {
+    [TestCase(0f, 1f, 0f)]
+    [TestCase(0.5f, 1f, 45f)]
+    [TestCase(1f, 1f, 90f)]
+    [TestCase(1f, 0f, 0f)]
+    [TestCase(1f, -1f, 0f)]
+    public void MomentumRedirectPreservesSpeedAndRejectsBackwardTurns(float control, float directionX, float expectedTurn)
+    {
+        var velocity = new Vector3(0f, 6f, 20f);
+        var direction = new Vector3(directionX, 2f, directionX > 0f ? 0f : directionX);
+        var redirect = GameType("PlayerPushPull").GetMethod("CalculateRedirectVelocityChange",
+            BindingFlags.Static | BindingFlags.NonPublic);
+        var change = (Vector3)redirect.Invoke(null, new object[] { velocity, direction, control, 0f, 180f });
+        Vector3 result = velocity + change;
+
+        Assert.That(result.y, Is.EqualTo(6f));
+        result.y = 0f;
+        Assert.That(result.magnitude, Is.EqualTo(20f).Within(0.001f));
+        Assert.That(Vector3.Angle(Vector3.forward, result), Is.EqualTo(expectedTurn).Within(0.001f));
+    }
+
+    [TestCase(0f, 45f, 0f)]
+    [TestCase(0.5f, 45f, 22.5f)]
+    [TestCase(1f, 90f, 90f)]
+    [TestCase(1f, -45f, -45f)]
+    public void VerticalMomentumRedirectPreservesSpeedAndHeading(float control, float targetPitch, float expectedPitch)
+    {
+        Vector3 velocity = Vector3.forward * 20f;
+        Vector3 direction = Quaternion.AngleAxis(-targetPitch, Vector3.right) * Vector3.forward;
+        direction.z = Mathf.Max(0f, direction.z);
+        var redirect = GameType("PlayerPushPull").GetMethod("CalculateRedirectVelocityChange",
+            BindingFlags.Static | BindingFlags.NonPublic);
+        Vector3 result = velocity + (Vector3)redirect.Invoke(null, new object[] { velocity, direction, 0f, control, 180f });
+
+        Assert.That(result.magnitude, Is.EqualTo(20f).Within(0.001f));
+        Assert.That(result.x, Is.Zero.Within(0.001f));
+        Assert.That(Mathf.Atan2(result.y, result.z) * Mathf.Rad2Deg, Is.EqualTo(expectedPitch).Within(0.001f));
+    }
+
+    [TestCase(90f, false, 0f)]
+    [TestCase(360f, false, 180f)]
+    [TestCase(180f, true, 0f)]
+    [TestCase(360f, true, 180f)]
+    public void RedirectHonorsTheConfiguredArc(float arc, bool vertical, float expectedTurn)
+    {
+        Vector3 velocity = (vertical ? Vector3.up : Vector3.forward) * 20f;
+        var redirect = GameType("PlayerPushPull").GetMethod("CalculateRedirectVelocityChange",
+            BindingFlags.Static | BindingFlags.NonPublic);
+        var change = (Vector3)redirect.Invoke(null, new object[] { velocity, -velocity, 1f, 1f, arc });
+        Vector3 result = velocity + change;
+
+        Assert.That(result.magnitude, Is.EqualTo(20f).Within(0.001f));
+        Assert.That(Vector3.Angle(velocity, result), Is.EqualTo(expectedTurn).Within(0.001f));
+    }
+
     [TestCase(true, true)]
     [TestCase(true, false)]
     [TestCase(false, true)]
