@@ -311,6 +311,9 @@ MonoBehaviour:
   blendDistance: 0
   weight: 1
   sharedProfile: {fileID: 11400000, guid: 10fc4df2da32a41aaa32d77bc913491c, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
 --- !u!4 &832575519
 Transform:
   m_ObjectHideFlags: 0
@@ -802,7 +805,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6257852146204067284, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
       propertyPath: groundFriction
-      value: 6
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 6257852146204067284, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
       propertyPath: slideBufferTime
