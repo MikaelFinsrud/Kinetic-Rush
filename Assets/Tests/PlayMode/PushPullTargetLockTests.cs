@@ -321,6 +321,131 @@ public sealed class PushPullTargetLockTests
     }
 
 #if UNITY_EDITOR
+    [TestCase(false, true)]
+    [TestCase(true, true)]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, false, true)]
+    [TestCase(true, true, true)]
+    [TestCase(true, true, false, "Both", "Disabled", true)]
+    [TestCase(false, true, false, "Disabled", "Both", false)]
+    [TestCase(true, false, false, "Pull", "Push", true)]
+    public void ForceLightsHandAndTargetUntilRelease(bool pull, bool impulse, bool targetOnlyHold = false,
+        string left = null, string right = null, bool useLeft = false)
+    {
+        var player = new GameObject("Player");
+        var cameraObject = new GameObject("Aim Camera");
+        var target = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        var settings = ScriptableObject.CreateInstance(GameType("EnergySettingsSO"));
+        try
+        {
+            var camera = cameraObject.AddComponent<Camera>();
+            target.transform.position = Vector3.forward * 6f;
+            target.layer = 8;
+            target.AddComponent(GameType("PushPullTarget"));
+            player.SetActive(false);
+            var power = AddPower(player, camera, player.AddComponent<Rigidbody>(), settings);
+            player.SetActive(true);
+            cameraObject.SetActive(false);
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Camera/Main Camera.prefab");
+            var hands = Object.Instantiate(prefab.transform.Find("Hands"), camera.transform, false);
+            var feedback = hands.GetComponent(GameType("PlayerPushPullVisualSound"));
+            Set(feedback, "playerPushPull", power);
+            if (left == null)
+                useLeft = !pull;
+            else
+            {
+                SetHandRole(Get(feedback, "_leftHand"), left);
+                SetHandRole(Get(feedback, "_rightHand"), right);
+            }
+            if (targetOnlyHold)
+            {
+                var hold = Get(feedback, "_continuousForce");
+                var fields = hold.GetType();
+                fields.GetField("_handScale", k_PrivateInstance).SetValue(hold, 0f);
+                fields.GetField("_density", k_PrivateInstance).SetValue(hold, 12);
+                fields.GetField("_glowSize", k_PrivateInstance).SetValue(hold, 0f);
+                fields.GetField("_lifetime", k_PrivateInstance).SetValue(hold, 3f);
+            }
+            var cameraPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Camera/VCam_Player.prefab");
+            var vcam = Object.Instantiate(cameraPrefab, camera.transform, false);
+            var shake = vcam.GetComponent(GameType("PushPullImpulseShake"));
+            var owner = shake.GetType().GetProperty("ComponentOwner").GetValue(shake);
+            owner.GetType().GetProperty("Follow").SetValue(owner, player.transform);
+            cameraObject.SetActive(true);
+            Physics.SyncTransforms();
+            Set(power, pull ? "_pullHeld" : "_pushHeld", true);
+            Set(power, pull ? "_pullPressedThisFrame" : "_pushPressedThisFrame", impulse);
+            Tick(power, camera);
+            var render = feedback.GetType().GetMethod("LateUpdate", k_PrivateInstance);
+            var animator = hands.GetComponent<Animator>();
+            animator.Update(0f);
+            animator.Update(0.1f);
+            animator.Update(0.3f);
+            render.Invoke(feedback, null);
+            Assert.That(animator.GetCurrentAnimatorStateInfo(useLeft ? 0 : 1).IsName(pull ? "Pull" : "Push"), Is.True);
+            Assert.That(animator.GetCurrentAnimatorStateInfo(useLeft ? 1 : 0).IsName("Idle"), Is.True);
+
+            var systems = hands.GetComponentsInChildren<ParticleSystem>();
+            Assert.That(systems.Length, Is.EqualTo(3));
+            Assert.That((float)Get(shake, "_startedAt"), Is.EqualTo(impulse ? Time.time : float.NegativeInfinity));
+            var particles = new ParticleSystem.Particle[128];
+            foreach (var system in systems)
+            {
+                int count = system.GetParticles(particles);
+                if (system.name == (useLeft ? "Right Hand Sparks" : "Left Hand Sparks"))
+                {
+                    Assert.That(count, Is.Zero);
+                    continue;
+                }
+                if (system.name != "Target Sparks")
+                    Assert.That(system.transform.localPosition.x * (useLeft ? -1f : 1f), Is.Positive);
+                if (targetOnlyHold && !impulse)
+                {
+                    if (system.name != "Target Sparks")
+                    {
+                        Assert.That(count, Is.Zero);
+                        continue;
+                    }
+                    Assert.That(count, Is.InRange(12, 24));
+                    Assert.That(particles[0].startLifetime, Is.InRange(0.449f, 1.081f));
+                }
+                else
+                    Assert.That(count, Is.InRange(impulse ? 64 : 1, impulse ? 128 : 20));
+                Assert.That(system.GetComponentInChildren<MeshRenderer>().enabled, Is.EqualTo(impulse));
+                var color = particles[0].startColor;
+                Assert.That(color.b > color.r, Is.EqualTo(pull));
+            }
+            Assert.That(hands.Find("Target Sparks").position.z, Is.InRange(5.4f, 5.5f));
+
+            Set(power, pull ? "_pullHeld" : "_pushHeld", false);
+            Tick(power, camera);
+            render.Invoke(feedback, null);
+            animator.Update(0f);
+            animator.Update(0.25f);
+            animator.Update(0.01f);
+            Assert.That(animator.GetCurrentAnimatorStateInfo(useLeft ? 0 : 1).IsName("Idle"), Is.True);
+            foreach (var system in systems)
+                system.Simulate(1.2f, false, false);
+            render.Invoke(feedback, null);
+            foreach (var system in systems)
+                Assert.That(system.particleCount, Is.Zero);
+        }
+        finally
+        {
+            Object.DestroyImmediate(cameraObject);
+            Object.DestroyImmediate(player);
+            Object.DestroyImmediate(target);
+            Object.DestroyImmediate(settings);
+        }
+    }
+
+    private static void SetHandRole(object hand, string value)
+    {
+        var role = hand.GetType().GetField("_role", k_PrivateInstance);
+        role.SetValue(hand, Enum.Parse(role.FieldType, value));
+    }
+
     [TestCase(true, false)]
     [TestCase(false, false)]
     [TestCase(true, true)]

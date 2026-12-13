@@ -35,6 +35,21 @@ public class PushPullTarget : MonoBehaviour, IResettable
 
     public Rigidbody Body { get; private set; }
     public Vector3 ColliderCenter => _targetCollider != null ? _targetCollider.bounds.center : transform.position;
+
+    internal Vector3 GetSparkPosition(Vector3 eye)
+    {
+        Vector3 center = ColliderCenter;
+        Vector3 direction = center - eye;
+        if (_targetCollider == null || !_targetCollider.Raycast(new Ray(eye, direction), out RaycastHit hit, direction.magnitude))
+            return RenderedCenterOfMass;
+
+        // Match the interpolated rigidbody pose and lift the flare clear of the face.
+        Vector3 point = hit.point - direction.normalized * 0.04f;
+        if (Body == null)
+            return point;
+
+        return Body.transform.position + Body.transform.rotation * (Quaternion.Inverse(Body.rotation) * (point - Body.position));
+    }
     public Vector3 WorldCenterOfMass => Body != null ? Body.worldCenterOfMass : ColliderCenter;
 
     internal Vector3 RenderedCenterOfMass

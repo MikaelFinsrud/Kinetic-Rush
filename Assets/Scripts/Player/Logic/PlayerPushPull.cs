@@ -64,6 +64,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
     // Cached hit target each physics step.
     private PushPullTarget _currentTarget;
+    internal PushPullTarget CurrentTarget => _currentTarget;
     private LockInput _lockInput;
 
     private const int k_MaxHits = 32;

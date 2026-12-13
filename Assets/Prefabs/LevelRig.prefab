@@ -280,6 +280,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6620050481057281922, guid: c4894880a197ab04d9f986afcca25c30, type: 3}
+      propertyPath: Lens.FarClipPlane
+      value: 325
+      objectReference: {fileID: 0}
+    - target: {fileID: 6620050481057281922, guid: c4894880a197ab04d9f986afcca25c30, type: 3}
       propertyPath: Target.TrackingTarget
       value: 
       objectReference: {fileID: 3421828081732592580}
@@ -313,9 +317,17 @@ PrefabInstance:
     m_TransformParent: {fileID: 6232264925780932502}
     m_Modifications:
     - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _burstScale
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: playerPushPull
       value: 
       objectReference: {fileID: 6815993449897691342}
+    - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _shockwaveRadius
+      value: 2
+      objectReference: {fileID: 0}
     - target: {fileID: 3854922216556653730, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: maxExtraFov
       value: 35
@@ -379,6 +391,10 @@ PrefabInstance:
     - target: {fileID: 4967679454192085805, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6330527594039673627, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: far clip plane
+      value: 325
       objectReference: {fileID: 0}
     - target: {fileID: 6897328371738319183, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: m_Name

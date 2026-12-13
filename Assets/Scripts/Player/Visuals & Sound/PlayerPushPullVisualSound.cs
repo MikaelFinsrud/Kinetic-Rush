@@ -6,52 +6,134 @@ public class PlayerPushPullVisualSound : MonoBehaviour
     [SerializeField] private AudioSource pushAudioSource;
     [SerializeField] private AudioSource pullAudioSource;
     [SerializeField] private Animator handAnimator;
+    [Header("Hand assignments")]
+    [SerializeField] private PushPullHand _leftHand = new PushPullHand(PushPullHand.Role.Push);
+    [SerializeField] private PushPullHand _rightHand = new PushPullHand(PushPullHand.Role.Pull);
+    [Header("Gesture speed multipliers")]
+    [SerializeField, Range(0.25f, 3f)] private float _pushSpeed = 1f;
+    [SerializeField, Range(0.25f, 3f)] private float _pullSpeed = 1f;
+    private static readonly int s_pushSpeed = Animator.StringToHash("PushSpeed");
+    private static readonly int s_pullSpeed = Animator.StringToHash("PullSpeed");
+    [Header("Effects")]
+    [SerializeField] private Material _sparkMaterial;
+    [SerializeField, Min(0.01f)] private float _handRadius = 0.16f;
+    [SerializeField, Min(0.01f)] private float _targetRadius = 1.1f;
+    [Header("Impulse")]
+    [SerializeField, Range(1f, 5f)] private float _burstScale = 2.6f;
+    [SerializeField, Range(0f, 5f)] private float _shockwaveRadius = 2.25f;
+    [SerializeField, Range(0.1f, 0.6f)] private float _shockwaveDuration = 0.34f;
+    [SerializeField] private ContinuousSparkSettings _continuousForce = new ContinuousSparkSettings();
 
-    private static readonly int s_pushTrigger = Animator.StringToHash("PUSH");
-    private static readonly int s_pullTrigger = Animator.StringToHash("PULL");
-    private static readonly int s_isPushing = Animator.StringToHash("isPushing");
-    private static readonly int s_isPulling = Animator.StringToHash("isPulling");
+    private bool _pull;
+    private PushPullSparks _targetSparks;
+    private PushPullTarget _target;
+    private bool _sustaining;
+    private float _fadeUntil;
 
-    private void Start()
+    private void Awake()
     {
+        _leftHand.Initialize(handAnimator, "Left", transform, _sparkMaterial);
+        _rightHand.Initialize(handAnimator, "Right", transform, _sparkMaterial);
+        if (_sparkMaterial != null)
+            _targetSparks = new PushPullSparks(transform, "Target Sparks", _sparkMaterial);
+    }
+
+    private void OnEnable()
+    {
+        if (playerPushPull == null)
+            return;
+
         playerPushPull.OnPush += HandlePush;
         playerPushPull.OnPull += HandlePull;
         playerPushPull.OnStopPush += HandleStopPush;
         playerPushPull.OnStopPull += HandleStopPull;
     }
 
+    private void OnDisable()
+    {
+        _leftHand.Reset();
+        _rightHand.Reset();
+        ClearSparks();
+        if (playerPushPull == null)
+            return;
+
+        playerPushPull.OnPush -= HandlePush;
+        playerPushPull.OnPull -= HandlePull;
+        playerPushPull.OnStopPush -= HandleStopPush;
+        playerPushPull.OnStopPull -= HandleStopPull;
+    }
+
+    private void LateUpdate()
+    {
+        _leftHand.UpdatePose(_sustaining, _pull);
+        _rightHand.UpdatePose(_sustaining, _pull);
+        if (!_sustaining && _target == null && _fadeUntil == 0f)
+            return;
+
+        if (_target == null || !_target.isActiveAndEnabled || playerPushPull == null ||
+            !playerPushPull.isActiveAndEnabled || (!_sustaining && Time.time >= _fadeUntil))
+        {
+            ClearSparks();
+            return;
+        }
+
+        Vector3 contact = _target.GetSparkPosition(transform.position);
+        float radius = _target.Kind == PushPullTarget.TargetKind.Coin ? _targetRadius * 0.35f : _targetRadius;
+        if (_targetSparks == null)
+            return;
+
+        _targetSparks.Place(contact, transform.rotation, radius);
+        _leftHand.UpdateSparks(_pull, _sustaining, transform, _handRadius, _continuousForce);
+        _rightHand.UpdateSparks(_pull, _sustaining, transform, _handRadius, _continuousForce);
+        if (_sustaining)
+            _targetSparks.Sustain(_continuousForce, _continuousForce.TargetScale);
+    }
+
+    private void ClearSparks()
+    {
+        _leftHand.ClearSparks();
+        _rightHand.ClearSparks();
+        _targetSparks?.Clear();
+        _target = null;
+        _sustaining = false;
+        _fadeUntil = 0f;
+    }
+
+    private void StopSparks()
+    {
+        _sustaining = false;
+        _fadeUntil = Time.time + Mathf.Max(0.36f * Mathf.Max(1f, _continuousForce.Lifetime), _shockwaveDuration);
+    }
+
     private void HandleStopPull()
     {
-        handAnimator.SetBool(s_isPulling, false);
+        if (_pull)
+            StopSparks();
     }
 
     private void HandleStopPush()
     {
-        handAnimator.SetBool(s_isPushing, false);
+        if (!_pull)
+            StopSparks();
     }
 
-    private void HandlePull(bool isImpulse)
-    {
-        PlayFeedback(isImpulse, s_pullTrigger, s_isPulling, pullAudioSource);
-    }
+    private void HandlePull(bool isImpulse) => PlayFeedback(true, isImpulse, pullAudioSource);
+    private void HandlePush(bool isImpulse) => PlayFeedback(false, isImpulse, pushAudioSource);
 
-    private void HandlePush(bool isImpulse)
+    private void PlayFeedback(bool pull, bool isImpulse, AudioSource audioSource)
     {
-        PlayFeedback(isImpulse, s_pushTrigger, s_isPushing, pushAudioSource);
-    }
+        _pull = pull;
+        handAnimator.SetFloat(pull ? s_pullSpeed : s_pushSpeed, pull ? _pullSpeed : _pushSpeed);
+        _target = playerPushPull.CurrentTarget;
+        _sustaining = true;
+        _leftHand.Begin(pull, isImpulse, _burstScale, _shockwaveRadius, _shockwaveDuration);
+        _rightHand.Begin(pull, isImpulse, _burstScale, _shockwaveRadius, _shockwaveDuration);
+        _targetSparks?.Begin(pull, isImpulse, _burstScale, _shockwaveRadius, _shockwaveDuration);
 
-    private void PlayFeedback(bool isImpulse, int trigger, int active, AudioSource audioSource)
-    {
         if (isImpulse)
         {
-            handAnimator.SetTrigger(trigger);
-            handAnimator.SetBool(active, true);
             audioSource.pitch = Random.Range(1.4f, 1.7f);
             audioSource.Play();
-        }
-        else
-        {
-            handAnimator.SetBool(active, true);
         }
     }
 }
