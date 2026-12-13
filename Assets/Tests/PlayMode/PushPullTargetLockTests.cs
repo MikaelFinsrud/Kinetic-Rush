@@ -1,8 +1,10 @@
 using System;
+using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 public sealed class PushPullTargetLockTests
@@ -59,6 +61,159 @@ public sealed class PushPullTargetLockTests
 
         Assert.That(result.magnitude, Is.EqualTo(20f).Within(0.001f));
         Assert.That(Vector3.Angle(velocity, result), Is.EqualTo(expectedTurn).Within(0.001f));
+    }
+
+    [TestCase(-3f, 0f, 4f, -3f)]
+    [TestCase(-3f, -40f, 1f, -0.75f)]
+    [TestCase(-3f, 40f, 4f, -3f)]
+    [TestCase(3f, 0f, 4f, 3f)]
+    [TestCase(3f, 40f, 1f, 0.75f)]
+    public void SpeedCapPreservesForceDirection(float forceY, float velocityY, float expectedX, float expectedY)
+    {
+        var player = new GameObject("Player");
+        var settings = ScriptableObject.CreateInstance(GameType("EnergySettingsSO"));
+        try
+        {
+            player.SetActive(false);
+            var body = player.AddComponent<Rigidbody>();
+            var energy = player.AddComponent(GameType("PlayerEnergy"));
+            Set(energy, "_settings", settings);
+            var power = player.AddComponent(GameType("PlayerPushPull"));
+            Set(power, "playerRb", body);
+            Set(power, "pushPullSoftCapSpeed", 20f);
+            Set(power, "minPushPullMultiplier", 0.25f);
+            player.SetActive(true);
+            body.linearVelocity = Vector3.up * velocityY;
+            var calculate = power.GetType().GetMethod("CalculatePlayerForce", k_PrivateInstance);
+            var force = (Vector3)calculate.Invoke(power, new object[] { new Vector3(4f, forceY, 0f) });
+            Assert.That(force, Is.EqualTo(new Vector3(expectedX, expectedY, 0f)));
+        }
+        finally
+        {
+            Object.DestroyImmediate(player);
+            Object.DestroyImmediate(settings);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator AirbornePowerKeepsAccelerationAlongTheForce(
+        [Values(true, false)] bool pull, [Values(3f, -3f, 0f)] float height)
+    {
+        var player = new GameObject("Player");
+        var cameraObject = new GameObject("Aim Camera");
+        var target = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        var settings = ScriptableObject.CreateInstance(GameType("EnergySettingsSO"));
+        var cursorLock = Cursor.lockState;
+        bool cursorVisible = Cursor.visible;
+        try
+        {
+            var camera = cameraObject.AddComponent<Camera>();
+            Vector3 direction = new Vector3(0f, height, 4f).normalized;
+            target.transform.position = direction * (pull ? 20f : -20f);
+            camera.transform.forward = target.transform.position;
+            target.layer = 8;
+            target.AddComponent(GameType("PushPullTarget"));
+            player.SetActive(false);
+            player.AddComponent(GameType("KineticPlayerMotor"));
+            var body = player.GetComponent<Rigidbody>();
+            var power = AddPower(player, camera, body, settings);
+            player.SetActive(true);
+            Set(power, pull ? "_pullPressedThisFrame" : "_pushPressedThisFrame", true);
+            Physics.SyncTransforms();
+
+            float dt = Time.fixedDeltaTime;
+            float gravityAssist = Mathf.Max(0f, Vector3.Dot(Physics.gravity * 2f, direction)) * 0.5f;
+            var nextStep = new WaitForFixedUpdate();
+            for (int step = 1; step <= 2; step++)
+            {
+                // Run Unity's actual power, motor and physics order, including the step after release.
+                yield return nextStep;
+                Vector3 expected = direction * (25f + step * gravityAssist * dt);
+                Assert.That((body.linearVelocity - expected).sqrMagnitude, Is.LessThan(0.0001f));
+            }
+
+            if (height == 0f)
+            {
+                for (int step = 2; step < Mathf.CeilToInt(0.4f / dt); step++)
+                    yield return nextStep;
+                Assert.That(body.linearVelocity.y, Is.LessThan(0f), "Gravity should resume after the tap.");
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(player);
+            Cursor.lockState = cursorLock;
+            Cursor.visible = cursorVisible;
+            Object.DestroyImmediate(target);
+            Object.DestroyImmediate(cameraObject);
+            Object.DestroyImmediate(settings);
+        }
+    }
+
+    private static Component AddPower(GameObject player, Camera camera, Rigidbody body, ScriptableObject settings)
+    {
+        var energy = player.AddComponent(GameType("PlayerEnergy"));
+        Set(energy, "_settings", settings);
+        var power = player.AddComponent(GameType("PlayerPushPull"));
+        Set(power, "playerRb", body);
+        Set(power, "_playerCamera", camera);
+        Set(power, "interactableMask", (LayerMask)(1 << 8));
+        return power;
+    }
+
+    [TestCase(180f, true, true)]
+    [TestCase(360f, true, false)]
+    [TestCase(180f, false, false)]
+    public void OnlyRearPullStartsFromRestBeforeApplyingForce(float arc, bool pull, bool reset)
+    {
+        var player = new GameObject("Player");
+        var cameraObject = new GameObject("Aim Camera");
+        var target = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        var settings = ScriptableObject.CreateInstance(GameType("EnergySettingsSO"));
+        var simulationMode = Physics.simulationMode;
+        try
+        {
+            Physics.simulationMode = SimulationMode.Script;
+            var camera = cameraObject.AddComponent<Camera>();
+            target.transform.position = new Vector3(0f, 3f, -4f) * (pull ? 1f : -1f);
+            camera.transform.forward = target.transform.position;
+            target.layer = 8;
+            target.AddComponent(GameType("PushPullTarget"));
+            player.SetActive(false);
+            var body = player.AddComponent<Rigidbody>();
+            body.useGravity = false;
+            var power = AddPower(player, camera, body, settings);
+            Set(power, "_momentumRedirectArc", arc);
+            player.SetActive(true);
+            Vector3 initial = new Vector3(10f, 40f, 100f);
+            body.linearVelocity = initial;
+            Set(power, pull ? "_pullPressedThisFrame" : "_pushPressedThisFrame", true);
+            Physics.SyncTransforms();
+            Tick(power, camera);
+            Assert.That(body.linearVelocity, Is.EqualTo(reset ? Vector3.zero : initial));
+            Assert.That(body.GetAccumulatedForce().sqrMagnitude, Is.GreaterThan(0f));
+            Physics.Simulate(Time.fixedDeltaTime);
+            if (reset)
+            {
+                // The old speed must not diminish or redirect the new 25-unit impulse.
+                Vector3 expected = new Vector3(0f, 15f, -20f);
+                Assert.That((body.linearVelocity - expected).sqrMagnitude, Is.LessThan(0.0001f));
+
+                // A held pull must not keep deleting momentum gained after the press.
+                body.linearVelocity = initial;
+                Set(power, "_pullHeld", true);
+                Tick(power, camera);
+                Assert.That(body.linearVelocity, Is.EqualTo(initial));
+            }
+        }
+        finally
+        {
+            Physics.simulationMode = simulationMode;
+            Object.DestroyImmediate(player);
+            Object.DestroyImmediate(target);
+            Object.DestroyImmediate(cameraObject);
+            Object.DestroyImmediate(settings);
+        }
     }
 
     [TestCase(true, true)]

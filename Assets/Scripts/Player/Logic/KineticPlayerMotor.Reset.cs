@@ -7,9 +7,11 @@ public partial class KineticPlayerMotor
 
     private struct State
     {
+        public KineticRush.Physics.PushPullGravity PowerGravity;
         public float CoyoteTimer;
         public float SlideTimer;
         public float SlideBufferTimer;
+        public float SlideReleaseTimer;
         public float SlideCooldownTimer;
 
         // internal camera height state

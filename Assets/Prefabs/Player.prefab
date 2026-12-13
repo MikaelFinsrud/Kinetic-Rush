@@ -109,14 +109,18 @@ MonoBehaviour:
   groundFriction: 20
   maxWalkableSlopeAngle: 50
   maxAirSpeed: 6
-  airFriction: 3
-  airAcceleration: 7
-  airControl: 7
+  airFriction: 0.9
+  airAcceleration: 5
+  airControl: 2
   jumpHeight: 1.3
   gravityMultiplier: 2
-  linearGravityDrag: 0.6
+  linearGravityDrag: 0.4
   normalJumpHorizontalRetention: 0.75
   normalJumpMaxHorizontalSpeed: 6
+  _gravityCompensation: 1
+  _downwardGravityContribution: 0.5
+  _impulseCompensationDuration: 0.2
+  _gravityRecoveryDuration: 0.15
   coyoteTime: 0.15
   groundCheckRadius: 0.4
   groundCheckDistance: 0.7
@@ -125,13 +129,12 @@ MonoBehaviour:
     m_Bits: 136
   mouseSensitivity: 2
   maxPitch: 89
-  slideKey: 304
   minSlideSpeed: 3
   slideBoost: 6
   slideBoostSpeedThreshold: 15
-  slideFriction: 2
-  maxSlideTime: 0.6
-  slideBufferTime: 0.2
+  slideFriction: 0
+  maxSlideTime: 0.7
+  slideBufferTime: 0.4
   slideCooldownTime: 0.15
   infiniteDownhillMinAngle: 10
   downhillAlignmentDot: 0.2
@@ -158,18 +161,21 @@ MonoBehaviour:
   energy: {fileID: 6274716231347513315}
   interactableMask:
     serializedVersion: 2
-    m_Bits: 896
+    m_Bits: 9088
   environmentMask:
     serializedVersion: 2
     m_Bits: 2056
-  maxRange: 20
+  maxRange: 40
   anchorCheckDistance: 0.3
+  _aimLineWidth: 0.025
   baseImpulseStrength: 10
-  _bigImpulseCost: 12
-  continuousAccelStrength: 20
-  _continuousCostPerSecond: 25
-  upwardPushPullMultiplier: 1.35
-  pushPullSoftCapSpeed: 45
+  _bigImpulseCost: 10
+  continuousAccelStrength: 7.5
+  _continuousCostPerSecond: 15
+  _horizontalDirectionChangeControl: 1
+  _verticalDirectionChangeControl: 1
+  _momentumRedirectArc: 180
+  pushPullSoftCapSpeed: 30
   minPushPullMultiplier: 0.3
 --- !u!114 &7066648615307067331
 MonoBehaviour:
@@ -188,7 +194,6 @@ MonoBehaviour:
   _playerColliders: []
   _playerRigidbody: {fileID: 2622056009189611534}
   shootKey: 101
-  _shootSpeed: 8
   _shootCooldown: 6
   _coinSpinRadPerSec: 15
   yInherit: 1
@@ -237,7 +242,6 @@ MonoBehaviour:
   - {fileID: 7066648615307067331}
   - {fileID: 6090003253690619173}
   - {fileID: 6686463362321193023}
-  _restartDelaySeconds: 1
 --- !u!114 &3357442497618872441
 MonoBehaviour:
   m_ObjectHideFlags: 0

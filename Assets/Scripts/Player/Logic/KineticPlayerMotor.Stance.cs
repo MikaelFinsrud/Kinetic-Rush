@@ -65,6 +65,11 @@ public partial class KineticPlayerMotor
         return Vector3.Dot(dir, downhill) > downhillAlignmentDot;
     }
 
+    private float SlideSpeedAfterFriction(float speed)
+    {
+        return Mathf.Max(speed - slideFriction * Time.fixedDeltaTime, 0f);
+    }
+
     private void SlideMove(ref Vector3 velocity)
     {
         // Only affect horizontal
@@ -84,10 +89,7 @@ public partial class KineticPlayerMotor
             if (dir.sqrMagnitude < 0.000001f) dir = tangent / speed;
             dir.Normalize();
 
-            // Apply small slide friction (much lower than groundFriction)
-            float drop = slideFriction * Time.fixedDeltaTime;
-            float newSpeed = Mathf.Max(speed - drop, 0f);
-            tangent = dir * newSpeed;
+            tangent = dir * SlideSpeedAfterFriction(speed);
         }
 
         // Combine surface motion + a bit of into-ground “stick”
@@ -165,6 +167,7 @@ public partial class KineticPlayerMotor
         if (_state.IsSliding) return;
 
         _state.IsSliding = true;
+        _state.SlideReleaseTimer = 0f;
         _state.SlideTimer = maxSlideTime;
 
         //Adjust capsule height

@@ -128,15 +128,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3813150127385458910, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: 2.397
       objectReference: {fileID: 0}
     - target: {fileID: 3813150127385458910, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: 0.47
       objectReference: {fileID: 0}
     - target: {fileID: 3813150127385458910, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: 2.1
       objectReference: {fileID: 0}
     - target: {fileID: 3813150127385458910, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
       propertyPath: m_LocalRotation.w
@@ -165,54 +165,6 @@ PrefabInstance:
     - target: {fileID: 3813150127385458910, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6090003253690619173, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
-      propertyPath: maxRange
-      value: 25
-      objectReference: {fileID: 0}
-    - target: {fileID: 6090003253690619173, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
-      propertyPath: _bigImpulseCost
-      value: 10
-      objectReference: {fileID: 0}
-    - target: {fileID: 6090003253690619173, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
-      propertyPath: baseImpulseStrength
-      value: 10
-      objectReference: {fileID: 0}
-    - target: {fileID: 6090003253690619173, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
-      propertyPath: pushPullSoftCapSpeed
-      value: 50
-      objectReference: {fileID: 0}
-    - target: {fileID: 6090003253690619173, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
-      propertyPath: continuousAccelStrength
-      value: 15
-      objectReference: {fileID: 0}
-    - target: {fileID: 6090003253690619173, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
-      propertyPath: interactableMask.m_Bits
-      value: 9088
-      objectReference: {fileID: 0}
-    - target: {fileID: 6090003253690619173, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
-      propertyPath: _continuousCostPerSecond
-      value: 15
-      objectReference: {fileID: 0}
-    - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
-      propertyPath: airControl
-      value: 5
-      objectReference: {fileID: 0}
-    - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
-      propertyPath: slideFriction
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
-      propertyPath: airAcceleration
-      value: 5
-      objectReference: {fileID: 0}
-    - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
-      propertyPath: slideBufferTime
-      value: 0.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
-      propertyPath: linearGravityDrag
-      value: 0.4
       objectReference: {fileID: 0}
     - target: {fileID: 7066648615307067331, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
       propertyPath: _muzzle
@@ -289,15 +241,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5191162765766845221, guid: c4894880a197ab04d9f986afcca25c30, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: 2.397
       objectReference: {fileID: 0}
     - target: {fileID: 5191162765766845221, guid: c4894880a197ab04d9f986afcca25c30, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.6
+      value: 2.07
       objectReference: {fileID: 0}
     - target: {fileID: 5191162765766845221, guid: c4894880a197ab04d9f986afcca25c30, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: 2.1
       objectReference: {fileID: 0}
     - target: {fileID: 5191162765766845221, guid: c4894880a197ab04d9f986afcca25c30, type: 3}
       propertyPath: m_LocalRotation.w
@@ -365,6 +317,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 6815993449897691342}
     - target: {fileID: 3854922216556653730, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: maxExtraFov
+      value: 35
+      objectReference: {fileID: 0}
+    - target: {fileID: 3854922216556653730, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: targetCamera
       value: 
       objectReference: {fileID: 9207915430183084729}
@@ -373,20 +329,28 @@ PrefabInstance:
       value: 0.4
       objectReference: {fileID: 0}
     - target: {fileID: 3854922216556653730, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: speedForMaxFov
+      value: 35
+      objectReference: {fileID: 0}
+    - target: {fileID: 3854922216556653730, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: rigidbodySource
       value: 
       objectReference: {fileID: 3346216661820999141}
+    - target: {fileID: 3854922216556653730, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: minSpeedToEnable
+      value: 16
+      objectReference: {fileID: 0}
     - target: {fileID: 4967679454192085805, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: 2.397
       objectReference: {fileID: 0}
     - target: {fileID: 4967679454192085805, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.6
+      value: 2.07
       objectReference: {fileID: 0}
     - target: {fileID: 4967679454192085805, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: 2.1
       objectReference: {fileID: 0}
     - target: {fileID: 4967679454192085805, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: m_LocalRotation.w
@@ -500,9 +464,29 @@ PrefabInstance:
       value: 0.495283
       objectReference: {fileID: 0}
     - target: {fileID: 5539985752520120850, guid: b1e9a45348bfacd479fc6617a1faaa19, type: 3}
+      propertyPath: speedForMax
+      value: 35
+      objectReference: {fileID: 0}
+    - target: {fileID: 5539985752520120850, guid: b1e9a45348bfacd479fc6617a1faaa19, type: 3}
+      propertyPath: maxRateOverTime
+      value: 125
+      objectReference: {fileID: 0}
+    - target: {fileID: 5539985752520120850, guid: b1e9a45348bfacd479fc6617a1faaa19, type: 3}
       propertyPath: rigidbodySource
       value: 
       objectReference: {fileID: 3346216661820999141}
+    - target: {fileID: 5539985752520120850, guid: b1e9a45348bfacd479fc6617a1faaa19, type: 3}
+      propertyPath: minSpeedToEnable
+      value: 16
+      objectReference: {fileID: 0}
+    - target: {fileID: 5539985752520120850, guid: b1e9a45348bfacd479fc6617a1faaa19, type: 3}
+      propertyPath: maxParticleStartSpeed
+      value: 60
+      objectReference: {fileID: 0}
+    - target: {fileID: 5539985752520120850, guid: b1e9a45348bfacd479fc6617a1faaa19, type: 3}
+      propertyPath: minParticleStartSpeed
+      value: 30
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

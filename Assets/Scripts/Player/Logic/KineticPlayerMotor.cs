@@ -7,6 +7,7 @@ using UnityEngine;
 /// - World-space velocity (looking around does NOT rotate your velocity)
 /// </summary>
 [RequireComponent(typeof(Rigidbody), typeof(CapsuleCollider))]
+[DefaultExecutionOrder(10)] // Receive push/pull and coin impacts before integrating gravity this step.
 public partial class KineticPlayerMotor : MonoBehaviour, IResettable
 {
     public static KineticPlayerMotor Instance { get; private set; }
@@ -38,6 +39,16 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
     [Tooltip("Maximum horizontal speed allowed on a normal jump after applying retention.")]
     [SerializeField] private float normalJumpMaxHorizontalSpeed = 6f;
 
+    [Header("Push/Pull Gravity")]
+    [Tooltip("How strongly powers replace ordinary gravity and air drag with gravity along the force.")]
+    [SerializeField, Range(0f, 1f)] private float _gravityCompensation = 1f;
+    [Tooltip("Fraction of gravity along a downward power. Zero gives equal acceleration in every direction.")]
+    [SerializeField, Range(0f, 1f)] private float _downwardGravityContribution = 0.5f;
+    [Tooltip("Minimum seconds of compensation after an impulse. Holding a power extends this window.")]
+    [SerializeField, Min(0f)] private float _impulseCompensationDuration = 0.2f;
+    [Tooltip("Seconds to blend back to normal gravity once compensation ends.")]
+    [SerializeField, Min(0f)] private float _gravityRecoveryDuration = 0.15f;
+
     [Header("Jump Grace (Coyote Time)")]
     [SerializeField] private float coyoteTime = 0.1f; // 0.1s is a good start
 
@@ -58,6 +69,8 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
     [SerializeField] private float slideBoostSpeedThreshold = 16f;
     [Tooltip("How quickly slide slows down. Much lower than ground friction.")]
     [SerializeField] private float slideFriction = 1f;
+    [Tooltip("Seconds after releasing a slide to keep slide friction and full horizontal jump speed. Zero disables the grace period.")]
+    [SerializeField, Min(0f)] private float _slideReleaseGraceTime = 0.1f;
     [Tooltip("Maximum duration of a slide in seconds.")]
     [SerializeField] private float maxSlideTime = 0.8f;
     [SerializeField] private float slideBufferTime = 0.1f;
@@ -153,8 +166,10 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
             _inputManager.OnSlideActionStopped -= QueueSlideRelease;
         }
         _inputManager = null;
+        _state.PowerGravity = default;
         ClearInput();
         _state.SlideBufferTimer = 0f;
+        _state.SlideReleaseTimer = 0f;
         UnlockCursor();
     }
 
@@ -290,6 +305,7 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
 
         HandleSlideCrouch(ref velocity);
 
+        bool inSlideGrace = _state.SlideReleaseTimer > 0.00001f;
         if (_state.IsGrounded)
         {
             if (_state.IsSliding)
@@ -298,20 +314,31 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
             }
             else
             {
-                ApplyHorizontalFriction(ref velocity, groundFriction, 1f);
+                if (inSlideGrace)
+                {
+                    Vector3 tangent = Vector3.ProjectOnPlane(velocity, _state.GroundNormal);
+                    velocity = tangent.normalized * SlideSpeedAfterFriction(tangent.magnitude);
+                }
+                else
+                {
+                    ApplyHorizontalFriction(ref velocity, groundFriction, 1f);
+                }
                 GroundMove(ref velocity);
             }
         }
         else
         {
-            ApplyHorizontalFriction(ref velocity, airFriction, 10f);
+            float compensation = _gravityCompensation
+                * _state.PowerGravity.Weight(Time.fixedTimeAsDouble, _gravityRecoveryDuration);
+            // Independent horizontal and falling drag would bend a diagonal launch.
+            ApplyHorizontalFriction(ref velocity, airFriction * (1f - compensation), 10f);
 
             if (!_isOnSteepSlope)
             {
                 AirMove(ref velocity);
             }
 
-            ApplyExtraGravity(ref velocity);
+            ApplyExtraGravity(ref velocity, compensation);
         }
 
         if (_state.JumpQueued)
@@ -321,8 +348,8 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
 
             if (canJumpFromGround || canJumpFromCoyote)
             {
-                bool slideJump = _state.IsSliding;
-                Jump(ref velocity, slideJump);
+                Jump(ref velocity, _state.IsSliding || inSlideGrace);
+                _state.SlideReleaseTimer = 0f;
                 OnMovement?.Invoke();
 
                 if (_state.IsSliding)
@@ -331,6 +358,9 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
                 }
             }
         }
+
+        // Count down after movement so even a one-step window covers the next jump.
+        _state.SlideReleaseTimer = Mathf.Max(0f, _state.SlideReleaseTimer - Time.fixedDeltaTime);
 
         // Slide auto-stop conditions (after movement/jump)
         if (_state.IsSliding)
@@ -349,6 +379,9 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
 
             if (timeUp || releasedKey || leftGround || speedTooLow)
             {
+                if (releasedKey && _state.IsGrounded)
+                    _state.SlideReleaseTimer = _slideReleaseGraceTime;
+
                 StopSlide();
             }
         }
@@ -515,9 +548,6 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
             }
             // If speed is already tiny, we just leave it as-is (effectively zero)
         }
-        // else:
-        //  Slide-jump case (later): keep full horizontal vector,
-        //  maybe even boost it slightly.
 
         // --- Rebuild final velocity ---
         velocity = horizontal;
@@ -528,9 +558,17 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
         _state.CoyoteTimer = 0f;
     }
 
-    private void ApplyExtraGravity(ref Vector3 velocity)
+    internal void RecordPowerForce(Vector3 force, bool isImpulse)
     {
-        velocity = GravityStep.Apply(velocity, Physics.gravity * gravityMultiplier, linearGravityDrag, Time.fixedDeltaTime);
+        _state.PowerGravity.RecordForce(force, Time.fixedTimeAsDouble, isImpulse ? _impulseCompensationDuration : 0f);
+    }
+
+    private void ApplyExtraGravity(ref Vector3 velocity, float compensation)
+    {
+        Vector3 gravity = Physics.gravity * gravityMultiplier;
+        Vector3 normal = GravityStep.Apply(velocity, gravity, linearGravityDrag, Time.fixedDeltaTime);
+        Vector3 assisted = _state.PowerGravity.HelpfulGravity(gravity, _downwardGravityContribution);
+        velocity = Vector3.Lerp(normal, velocity + assisted * Time.fixedDeltaTime, compensation);
     }
 
     #endregion

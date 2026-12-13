@@ -33,22 +33,22 @@ public class PlayerPushPull : MonoBehaviour, IResettable
     [Range(0f, 1f)]
     [Tooltip("Fraction of the allowed turn applied to horizontal momentum when a push or pull starts.")]
     [FormerlySerializedAs("_directionChangeControl")]
-    [SerializeField] private float _horizontalDirectionChangeControl = 0.5f;
+    [SerializeField] private float _horizontalDirectionChangeControl = 0.65f;
 
     [Range(0f, 1f)]
     [Tooltip("Fraction of the pitch change applied when a push or pull starts, preserving total speed before the force is added.")]
-    [SerializeField] private float _verticalDirectionChangeControl = 0.5f;
+    [SerializeField] private float _verticalDirectionChangeControl = 0.85f;
 
     [Range(0f, 360f)]
-    [Tooltip("Total redirect arc centered on travel. 180 allows 90 degrees to either side. 360 allows redirects in any direction.")]
+    [Tooltip("Total redirect arc centered on travel. 180 allows 90 degrees to either side. Starting a pull outside the arc clears player velocity.")]
     [SerializeField] private float _momentumRedirectArc = 180f;
 
-    [SerializeField] private float upwardPushPullMultiplier = 1.5f; // 1 = normal, <1 = weaker up, >1 = stronger up
     [SerializeField] private float pushPullSoftCapSpeed = 20f;      // speed along the force dir where we start heavily diminishing
     [SerializeField] private float minPushPullMultiplier = 0.15f;   // never scale below this
 
 
     private Camera _playerCamera;
+    private KineticPlayerMotor _motor;
     private CoinShooter _coinShooter;
     private PushPullAimLine _aimLine;
 
@@ -89,6 +89,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         }
 
         Instance = this;
+        TryGetComponent(out _motor);
         TryGetComponent(out _coinShooter);
 
         if (_playerCamera == null)
@@ -420,18 +421,9 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         Vector3 targetDir = isPull ? -dirPlayerToTarget : dirPlayerToTarget;
         Vector3 redirectDirection = redirectMomentum ? playerDir : Vector3.zero;
 
-        Vector3 playerImpulse = playerDir * forceStrength;
-
-        playerImpulse = ApplyPerAxisDiminishing(playerImpulse);
-
-        if (playerImpulse.y > 0f)
-        {
-            playerImpulse.y *= upwardPushPullMultiplier;
-        }
-
         if (onlyPlayer)
         {
-            AddForcePlayer(playerImpulse, forceMode);
+            AddForcePlayer(CalculatePlayerForce(playerDir * forceStrength), forceMode);
             return;
         }
 
@@ -456,6 +448,15 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             return;
         }
 
+        // Only a pull that moves the player can cancel momentum. Reset before the speed soft cap.
+        if (isPull && redirectMomentum && forceStrength > 0f && !playerRb.isKinematic
+            && IsOutsideRedirectArc(playerRb.linearVelocity, playerDir, _momentumRedirectArc))
+        {
+            playerRb.linearVelocity = Vector3.zero;
+            redirectDirection = Vector3.zero;
+        }
+
+        Vector3 playerImpulse = CalculatePlayerForce(playerDir * forceStrength);
         float mPlayer = playerRb.mass;
         float mTarget = target.InteractionMass;
 
@@ -496,6 +497,9 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         playerRb.AddForce(playerImpulse, forceMode);
         if (!playerRb.isKinematic && playerImpulse.sqrMagnitude > 0f)
         {
+            if (_motor != null && _motor.isActiveAndEnabled)
+                _motor.RecordPowerForce(playerImpulse, forceMode == ForceMode.Impulse);
+
             if ((_horizontalDirectionChangeControl > 0f || _verticalDirectionChangeControl > 0f)
                 && redirectDirection != Vector3.zero)
             {
@@ -507,6 +511,21 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
             OnPlayerForceApplied?.Invoke();
         }
+    }
+
+    private static bool IsOutsideRedirectArc(Vector3 velocity, Vector3 direction, float redirectArc)
+    {
+        float maxTurn = Mathf.Clamp(redirectArc, 0f, 360f) * 0.5f;
+        if (velocity.sqrMagnitude < 0.0001f || direction.sqrMagnitude < 0.0001f)
+            return false;
+
+        if (Vector3.Angle(velocity, direction) > maxTurn)
+            return true;
+
+        // A shared climb or fall can hide a reversal of horizontal travel.
+        velocity.y = direction.y = 0f;
+        return velocity.sqrMagnitude >= 0.0001f && direction.sqrMagnitude >= 0.0001f
+            && Vector3.Angle(velocity, direction) > maxTurn;
     }
 
     private static Vector3 CalculateRedirectVelocityChange(Vector3 velocity, Vector3 direction,
@@ -581,39 +600,15 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         return Physics.Raycast(backOrigin, -dir, backDistance, interactableMask, QueryTriggerInteraction.Ignore);
     }
 
-    private float ApplyAxisSoftCap(float forceAxis, float velocityAxis)
+    private Vector3 CalculatePlayerForce(Vector3 playerForce)
     {
-        // No force on this axis? Nothing to do.
-        if (Mathf.Approximately(forceAxis, 0f))
-            return forceAxis;
+        // Scale the whole vector so the cap never changes the direction or weakens braking.
+        float speed = Vector3.Dot(playerRb.linearVelocity, playerForce.normalized);
+        if (speed <= 0f)
+            return playerForce;
 
-        // If we're not already moving in the SAME direction on this axis, don't diminish:
-        // - v == 0  -> full force (we're starting movement)
-        // - opposite sign -> full force (we're braking/turning)
-        if (Mathf.Sign(forceAxis) != Mathf.Sign(velocityAxis) || velocityAxis == 0f)
-            return forceAxis;
-
-        float speed = Mathf.Abs(velocityAxis);
-
-        // 0..1 where 1 means we've reached or exceeded the soft cap on this axis
-        float t = Mathf.Clamp01(speed / pushPullSoftCapSpeed);
-
-        // Smooth curve: gentle reduction at low speed, stronger near cap
-        t = t * t;
-
-        float multiplier = Mathf.Lerp(1f, minPushPullMultiplier, t);
-        return forceAxis * multiplier;
-    }
-
-    private Vector3 ApplyPerAxisDiminishing(Vector3 playerForce)
-    {
-        Vector3 v = playerRb.linearVelocity;
-
-        playerForce.x = ApplyAxisSoftCap(playerForce.x, v.x);
-        playerForce.y = ApplyAxisSoftCap(playerForce.y, v.y);
-        playerForce.z = ApplyAxisSoftCap(playerForce.z, v.z);
-
-        return playerForce;
+        float t = pushPullSoftCapSpeed > 0f ? Mathf.Clamp01(speed / pushPullSoftCapSpeed) : 1f;
+        return playerForce * Mathf.Lerp(1f, minPushPullMultiplier, t * t);
     }
 
 #if UNITY_EDITOR
