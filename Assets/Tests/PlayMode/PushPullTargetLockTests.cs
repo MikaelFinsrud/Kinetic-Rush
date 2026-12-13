@@ -165,6 +165,115 @@ public sealed class PushPullTargetLockTests
         }
     }
 
+#if UNITY_EDITOR
+    [TestCase(true, false)]
+    [TestCase(false, false)]
+    [TestCase(true, true)]
+    [TestCase(false, true)]
+    public void CoinShotOverridesHeldActionAndReturnsImpulseOnGroundContact(bool wasPushing, bool holdShot)
+    {
+        var player = new GameObject("Player");
+        var cameraObject = new GameObject("Aim Camera");
+        var previous = new GameObject("Previous target");
+        var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        var simulationMode = Physics.simulationMode;
+        var settings = ScriptableObject.CreateInstance(GameType("EnergySettingsSO"));
+        Component shooter = null;
+        try
+        {
+            var camera = cameraObject.AddComponent<Camera>();
+            Physics.simulationMode = SimulationMode.Script;
+            camera.transform.forward = Vector3.down;
+            previous.transform.position = Vector3.forward;
+            floor.transform.position = Vector3.down * 2.5f;
+            floor.transform.localScale = new Vector3(10f, 1f, 10f);
+            var target = previous.AddComponent(GameType("PushPullTarget"));
+            player.SetActive(false);
+            var body = player.AddComponent<Rigidbody>();
+            body.useGravity = false;
+            var energy = player.AddComponent(GameType("PlayerEnergy"));
+            Set(energy, "_settings", settings);
+            var power = player.AddComponent(GameType("PlayerPushPull"));
+            Set(power, "playerRb", body);
+            Set(power, "_playerCamera", camera);
+            Set(power, "baseImpulseStrength", 10f);
+            shooter = player.AddComponent(GameType("CoinShooter"));
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/PushPullTargets/Coin.prefab");
+            Set(shooter, "_coinPrefab", prefab.GetComponent(GameType("Coin")));
+            Set(shooter, "_muzzle", previous.transform);
+            player.SetActive(true);
+            Set(energy, "_current", 100f);
+            Set(power, "_currentTarget", target);
+            Set(power, wasPushing ? "_isPushing" : "_isPulling", true);
+            Set(power, wasPushing ? "_pushHeld" : "_pullHeld", true);
+            int stops = 0;
+            power.GetType().GetEvent(wasPushing ? "OnStopPush" : "OnStopPull")
+                .AddEventHandler(power, (Action)(() => stops++));
+
+            Set(shooter, "_shotHeld", holdShot);
+            shooter.GetType().GetMethod("Shoot").Invoke(shooter, null);
+            Tick(power, camera);
+            var coin = (Component)Get(shooter, "_currentCoin");
+            Assert.That(stops, Is.EqualTo(1));
+            Assert.That(Get(power, "_currentTarget"), Is.SameAs(Get(coin, "_pushPullTarget")));
+            Assert.That(Get(coin, "_canImpulseBackToPlayer"), Is.True);
+            var coinBody = coin.GetComponent<Rigidbody>();
+            var impulse = coinBody.GetAccumulatedForce() * Time.fixedDeltaTime;
+            Assert.That((impulse - Vector3.down * 10f).sqrMagnitude, Is.LessThan(0.0001f));
+
+            // Simulate a hit after the regular mouse push buffer has expired.
+            Set(coin, "_reactionDeadline", -1f);
+            camera.transform.forward = Vector3.right;
+            Physics.SyncTransforms();
+            Physics.Simulate(Time.fixedDeltaTime);
+            var stepCoin = coin.GetType().GetMethod("FixedUpdate", k_PrivateInstance);
+            stepCoin.Invoke(coin, null);
+            Assert.That(coinBody.position.y, Is.EqualTo(-1.98f).Within(0.01f));
+            Assert.That(body.GetAccumulatedForce().y, Is.GreaterThan(0f));
+            Vector3 reaction = body.GetAccumulatedForce();
+            stepCoin.Invoke(coin, null);
+            Assert.That(body.GetAccumulatedForce(), Is.EqualTo(reaction));
+            Tick(power, camera);
+            if (holdShot)
+            {
+                Assert.That(coinBody.constraints, Is.EqualTo(RigidbodyConstraints.FreezePosition));
+                Assert.That(body.GetAccumulatedForce().y, Is.GreaterThan(reaction.y));
+                Assert.That(Get(power, "_isPushing"), Is.True);
+                Assert.That((float)Get(energy, "_current"), Is.LessThan(80f));
+                Vector3 contactPosition = coinBody.position;
+                for (int i = 0; i < 5; i++)
+                {
+                    Physics.Simulate(Time.fixedDeltaTime);
+                    stepCoin.Invoke(coin, null);
+                    Tick(power, camera);
+                    Assert.That(coinBody.constraints, Is.EqualTo(RigidbodyConstraints.FreezePosition));
+                    Assert.That((coinBody.position - contactPosition).sqrMagnitude, Is.LessThan(0.0001f));
+                }
+            }
+            else
+            {
+                Assert.That(Get(energy, "_current"), Is.EqualTo(80f));
+            }
+            Set(shooter, "_shotHeld", false);
+            Tick(power, camera);
+            Assert.That(coinBody.constraints, Is.EqualTo(RigidbodyConstraints.None));
+            Assert.That(Get(power, "_isPushing"), Is.False);
+            Assert.That(Get(power, "_isPulling"), Is.False);
+        }
+        finally
+        {
+            Physics.simulationMode = simulationMode;
+            Object.DestroyImmediate(floor);
+            if (shooter != null && Get(shooter, "_currentCoin") is Component coin)
+                Object.DestroyImmediate(coin.gameObject);
+            Object.DestroyImmediate(player);
+            Object.DestroyImmediate(previous);
+            Object.DestroyImmediate(cameraObject);
+            Object.DestroyImmediate(settings);
+        }
+    }
+#endif
+
     private static void AssertCameraAnchor(Camera camera, LineRenderer line)
     {
         Vector3 viewportPoint = camera.WorldToViewportPoint(line.GetPosition(0));

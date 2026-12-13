@@ -20,7 +20,7 @@ public class PushPullTargetVisuals : MonoBehaviour
     private MaterialPropertyBlock _mpb;
     private Coroutine _currentRoutine;
 
-    static readonly int EmissionColorID = Shader.PropertyToID("_EmissionColor");
+    private static readonly int s_emissionColorId = Shader.PropertyToID("_EmissionColor");
 
     private float _currentIntensity;
     private bool _isHighlighted;
@@ -28,14 +28,17 @@ public class PushPullTargetVisuals : MonoBehaviour
     private void Awake()
     {
         _renderer = GetComponentInParent<Renderer>();
+        // Property blocks can change the color but cannot enable the shader variant.
+        Material material = _renderer.sharedMaterial;
+        if (material != null && material.HasProperty(s_emissionColorId))
+            material.EnableKeyword("_EMISSION");
+
         _mpb = new MaterialPropertyBlock();
 
         _currentIntensity = defaultIntensity;
         ApplyEmission(_currentIntensity, baseEmissionColorHighlighted);
-    }
 
-    private void Start()
-    {
+        // Spawned coins can receive their first impulse before Start.
         if (pushPullTarget == null)
         {
             Debug.LogError("PushPullTargetVisuals: PushPullTarget reference is missing.");
@@ -125,7 +128,7 @@ public class PushPullTargetVisuals : MonoBehaviour
         // Multiply base color by intensity (HDR-friendly if you go above 1)
         UnityEngine.Color emissive = color * intensity;
 
-        _mpb.SetColor(EmissionColorID, emissive);
+        _mpb.SetColor(s_emissionColorId, emissive);
         _renderer.SetPropertyBlock(_mpb);
     }
 }

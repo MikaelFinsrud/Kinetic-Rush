@@ -16,8 +16,15 @@ public sealed class Coin : MonoBehaviour, IResettable
     [SerializeField] private float impulseBackToPlayerBuffer = 0.2f;
 
     public GameObject Shooter { get; set; }
+    internal PushPullTarget PushTarget => _pushPullTarget;
 
-    private float _noImpulseBackToPlayerTime;
+    private float _reactionDeadline;
+    private bool _shotInFlight;
+    private bool _reactionQueued;
+    private bool _settleOnImpact;
+    private Vector3 _settledPosition;
+    private float _halfThickness;
+    private Vector3 _impactNormal;
     private bool _canImpulseBackToPlayer;
     private readonly HashSet<Collider> _solidSurfaceContacts = new();
     public bool isAttached = false;
@@ -42,12 +49,12 @@ public sealed class Coin : MonoBehaviour, IResettable
 
     private void Awake()
     {
-        GetComponent<AudioSource>().pitch = UnityEngine.Random.Range(0.75f, 0.9f);
-    }
+        if (TryGetComponent(out BoxCollider coinCollider))
+            _halfThickness = 0.5f * coinCollider.size.y * Mathf.Abs(transform.lossyScale.y);
 
-    private void Start()
-    {
+        GetComponent<AudioSource>().pitch = UnityEngine.Random.Range(0.75f, 0.9f);
         _pushPullTarget.OnPushed += HandleImpulse;
+        _pushPullTarget.OnPulled += CancelPushReaction;
     }
 
     private void Reset()
@@ -57,6 +64,30 @@ public sealed class Coin : MonoBehaviour, IResettable
 
     private void FixedUpdate()
     {
+        if (_impactNormal != Vector3.zero)
+        {
+            AlignFlatToSurfaceNormal(_impactNormal);
+            _impactNormal = Vector3.zero;
+        }
+
+        if (_reactionQueued)
+        {
+            _reactionQueued = false;
+            ImpulseBackToPlayer();
+        }
+
+        if (_settleOnImpact)
+        {
+            _settleOnImpact = false;
+            // Changing constraints can resync the body from its Transform in this same step.
+            transform.SetPositionAndRotation(_settledPosition, _rb.rotation);
+            _rb.position = _settledPosition;
+            _rb.linearVelocity = Vector3.zero;
+        }
+
+        if (_pushPullTarget.IsAnchored)
+            return;
+
         Vector3 velocity = _rb.linearVelocity;
         ApplyExtraGravity(ref velocity);
         _rb.linearVelocity = velocity;
@@ -64,13 +95,12 @@ public sealed class Coin : MonoBehaviour, IResettable
 
     private void OnCollisionEnter(Collision c)
     {
-        // Take first contact (you can average normals if you want)
-        AlignFlatToSurfaceNormal(c.GetContact(0).normal);
+        ContactPoint contact = c.GetContact(0);
+        _impactNormal = contact.normal;
 
         bool hitBreakable = c.collider.GetComponentInParent<IBreakable>() != null;
         if (hitBreakable)
         {
-            _canImpulseBackToPlayer = false;
             _pushPullTarget.SuppressPushReaction();
         }
         else
@@ -80,11 +110,24 @@ public sealed class Coin : MonoBehaviour, IResettable
 
         bool hitCoinTarget = HandleImpact(c);
 
-        if (!hitBreakable && !hitCoinTarget && _canImpulseBackToPlayer && Time.time <= _noImpulseBackToPlayerTime)
+        if (hitBreakable || hitCoinTarget)
         {
-            ImpulseBackToPlayer();
-            _canImpulseBackToPlayer = false;
+            CancelPushReaction();
+            return;
         }
+
+        if (_shotInFlight && _solidSurfaceContacts.Contains(c.collider))
+        {
+            // Rotating a spinning coin flat can leave its face above the contact plane.
+            float height = Vector3.Dot(_rb.position - contact.point, contact.normal);
+            _settledPosition = _rb.position + contact.normal * (_halfThickness - height);
+            _settleOnImpact = true;
+        }
+
+        // A launched coin carries its initial push through the flight, even after E is released.
+        if (_canImpulseBackToPlayer && (_shotInFlight || Time.time <= _reactionDeadline))
+            _reactionQueued = true;
+        CancelPushReaction();
     }
 
     private void OnCollisionStay(Collision collision)
@@ -162,6 +205,7 @@ public sealed class Coin : MonoBehaviour, IResettable
 
     public void Launch(Vector3 velocity, float spinRadPerSec, Rigidbody launchParent)
     {
+        _shotInFlight = true;
         transform.parent = null;
         _rb.linearVelocity = velocity;
         _rb.maxAngularVelocity = 70f;
@@ -170,13 +214,10 @@ public sealed class Coin : MonoBehaviour, IResettable
 
     public void AlignFlatToSurfaceNormal(Vector3 surfaceNormal)
     {
-        // coinFaceNormal is the axis that points out of the coin's flat face.
-        Vector3 coinFaceNormal = transform.up; // change to transform.up / transform.right if needed
-
-        Quaternion delta = Quaternion.FromToRotation(coinFaceNormal, -surfaceNormal);
+        Quaternion delta = Quaternion.FromToRotation(_rb.rotation * Vector3.up, -surfaceNormal);
 
         _rb.angularVelocity = Vector3.zero;
-        transform.rotation = delta * transform.rotation;
+        _rb.rotation = delta * _rb.rotation;
     }
 
     private void ApplyExtraGravity(ref Vector3 velocity)
@@ -186,11 +227,20 @@ public sealed class Coin : MonoBehaviour, IResettable
 
     private void HandleImpulse()
     {
-        if (_pushPullTarget.IsPushReactionSuppressed)
+        if (_pushPullTarget.IsPushReactionSuppressed || _pushPullTarget.IsAnchored)
+        {
+            CancelPushReaction();
             return;
+        }
 
-        _noImpulseBackToPlayerTime = Time.time + impulseBackToPlayerBuffer;
+        _reactionDeadline = Time.time + impulseBackToPlayerBuffer;
         _canImpulseBackToPlayer = true;
+    }
+
+    private void CancelPushReaction()
+    {
+        _shotInFlight = false;
+        _canImpulseBackToPlayer = false;
     }
 
     public void Attach()
