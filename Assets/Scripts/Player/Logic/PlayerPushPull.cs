@@ -49,6 +49,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
 
     private Camera _playerCamera;
+    private CoinShooter _coinShooter;
     private PushPullAimLine _aimLine;
 
     // Input buffer flags (Update -> FixedUpdate).
@@ -59,7 +60,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
     private bool _isPushing;
     private bool _isPulling;
 
-    private enum LockInput { None, Push, Pull }
+    private enum LockInput { None, Push, Pull, Coin }
 
     // Cached hit target each physics step.
     private PushPullTarget _currentTarget;
@@ -88,6 +89,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         }
 
         Instance = this;
+        TryGetComponent(out _coinShooter);
 
         if (_playerCamera == null)
         {
@@ -116,22 +118,40 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
     private void Update()
     {
-        // You can replace this with Input System bindings later.
-        _pushHeld = Input.GetMouseButton(1);
-        _pullHeld = Input.GetMouseButton(0);
-
-        if (Input.GetMouseButtonDown(1))
-            _pushPressedThisFrame = true;
-
-        if (Input.GetMouseButtonDown(0))
-            _pullPressedThisFrame = true;
+        // A coin shot clears held input until the next mouse press.
+        bool pushDown = Input.GetMouseButtonDown(1);
+        bool pullDown = Input.GetMouseButtonDown(0);
+        _pushHeld = (_pushHeld || pushDown) && Input.GetMouseButton(1);
+        _pullHeld = (_pullHeld || pullDown) && Input.GetMouseButton(0);
+        _pushPressedThisFrame |= pushDown;
+        _pullPressedThisFrame |= pullDown;
     }
 
     private void FixedUpdate()
     {
-        UpdateTarget();
-        HandleStopPushPulling();
-        HandlePushPull();
+        if (_coinShooter != null && _coinShooter.ConsumeShotRequest() && energy.TrySpendInstant(_bigImpulseCost))
+        {
+            _pushHeld = _pullHeld = false;
+            Coin coin = _coinShooter.SpawnCoin();
+            ChangeTarget(coin.PushTarget);
+            _currentTargetOrigin = _currentTarget.ColliderCenter;
+            _acquiredAimDirection = _playerCamera != null ? _playerCamera.transform.forward : coin.transform.forward;
+            PushImpulse(CalculateTargetDir(_currentTargetOrigin));
+            _lockInput = LockInput.Coin;
+        }
+        else if (_lockInput == LockInput.Coin && _coinShooter != null && _coinShooter.ShotHeld
+            && !_pushPressedThisFrame && !_pullPressedThisFrame && IsTargetInRange(_currentTarget))
+        {
+            // Keep E bound to this coin only, even when the crosshair moves.
+            _currentTargetOrigin = _currentTarget.ColliderCenter;
+            ApplyContinuousForce(CalculateTargetDir(_currentTargetOrigin), isPull: false);
+        }
+        else
+        {
+            UpdateTarget();
+            HandleStopPushPulling();
+            HandlePushPull();
+        }
 
         // Clear one-frame input flags.
         _pushPressedThisFrame = false;
@@ -311,18 +331,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         // A successful impulse takes priority over held input for this physics step.
         if (_pushPressedThisFrame && _currentTarget.CanReceivePushImpulse && energy.TrySpendInstant(_bigImpulseCost))
         {
-            if (_isPulling)
-            {
-                StopPulling();
-            }
-
-            OnPush?.Invoke(true);
-            _isPushing = true;
-            _lockInput = LockInput.Push;
-            _currentTarget.BeginPush();
-            ApplyForce(_currentTarget, dir, isPull: false, baseImpulseStrength, ForceMode.Impulse, redirectMomentum: true);
-            _currentTarget.RegisterImpulse(true);
-
+            PushImpulse(dir);
             return;
         }
         if (_pullPressedThisFrame && _currentTarget.CanReceivePullImpulse && energy.TrySpendInstant(_bigImpulseCost))
@@ -349,6 +358,19 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         {
             ApplyContinuousForce(dir, isPull: true);
         }
+    }
+
+    private void PushImpulse(Vector3 direction)
+    {
+        if (_isPulling)
+            StopPulling();
+
+        OnPush?.Invoke(true);
+        _isPushing = true;
+        _lockInput = LockInput.Push;
+        _currentTarget.BeginPush();
+        ApplyForce(_currentTarget, direction, isPull: false, baseImpulseStrength, ForceMode.Impulse, redirectMomentum: true);
+        _currentTarget.RegisterImpulse(true);
     }
 
     private void ApplyContinuousForce(Vector3 direction, bool isPull)
@@ -380,7 +402,8 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             OnPush?.Invoke(false);
         }
 
-        _lockInput = isPull ? LockInput.Pull : LockInput.Push;
+        if (_lockInput != LockInput.Coin)
+            _lockInput = isPull ? LockInput.Pull : LockInput.Push;
         if (!isPull && _pushPressedThisFrame)
             _currentTarget.BeginPush();
 
@@ -520,11 +543,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
     public void ImpulseBackToPlayer(PushPullTarget target)
     {
-        Collider col = target.GetComponentInChildren<Collider>();
-        if (col == null)
-            return;
-
-        Vector3 dir = CalculateTargetDir(col.bounds.center);
+        Vector3 dir = CalculateTargetDir(target.ColliderCenter);
         ApplyForce(target, dir, false, baseImpulseStrength, ForceMode.Impulse, true);
     }
 

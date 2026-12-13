@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 
+[RequireComponent(typeof(PlayerPushPull))]
 public sealed class CoinShooter : MonoBehaviour, IResettable
 {
     [Header("Refs")]
@@ -13,14 +14,16 @@ public sealed class CoinShooter : MonoBehaviour, IResettable
     [SerializeField] private KeyCode shootKey = KeyCode.E;
 
     [Header("Tuning")]
-    [SerializeField] private float _shootSpeed = 35f;
     [SerializeField] private float _shootCooldown = 0.15f;
     [SerializeField] private float _coinSpinRadPerSec = 20f;
     [SerializeField] private float yInherit = 0.5f;
 
     private float _nextShotTime;
     private bool _shotQueued = false;
+    private bool _shotHeld;
     private Coin _currentCoin;
+
+    internal bool ShotHeld => _shotHeld;
 
     public event Action OnCoinRecovered;
 
@@ -30,26 +33,29 @@ public sealed class CoinShooter : MonoBehaviour, IResettable
 
     private void Update()
     {
+        _shotHeld = Input.GetKey(shootKey);
         if (Input.GetKeyDown(shootKey))
         {
-            _shotQueued = true;
-        }
-    }
-
-    private void FixedUpdate()
-    {
-        if (_shotQueued)
-        {
             Shoot();
-            _shotQueued = false;
         }
     }
 
-    // Call this from your input layer (new Input System action, etc.)
-    public void Shoot()
-    {
-        if (Time.time < _nextShotTime) return;
+    public void Shoot() => _shotQueued = true;
 
+    private void OnDisable()
+    {
+        _shotQueued = _shotHeld = false;
+    }
+
+    internal bool ConsumeShotRequest()
+    {
+        if (!_shotQueued) return false;
+        _shotQueued = false;
+        return Time.time >= _nextShotTime && _muzzle != null && _coinPrefab != null;
+    }
+
+    internal Coin SpawnCoin()
+    {
         if (_currentCoin != null)
         {
             Destroy(_currentCoin.gameObject); // Prevent more than one coin at a time
@@ -69,7 +75,8 @@ public sealed class CoinShooter : MonoBehaviour, IResettable
         }
 
         coin.Shooter = gameObject;
-        coin.Launch(inherited + (_muzzle.transform.forward * _shootSpeed), _coinSpinRadPerSec, _playerRigidbody);
+        coin.Launch(inherited, _coinSpinRadPerSec, _playerRigidbody);
+        return coin;
     }
 
     public void RecoverCoin(Coin coin)
@@ -91,7 +98,7 @@ public sealed class CoinShooter : MonoBehaviour, IResettable
     public void RestoreInitialState()
     {
         _nextShotTime = 0f;
-        _shotQueued = false;
+        _shotQueued = _shotHeld = false;
         _currentCoin = null;
     }
 }
