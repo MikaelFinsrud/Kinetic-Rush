@@ -1,136 +1,152 @@
-using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
-public class PushPullTargetVisuals : MonoBehaviour
+[DisallowMultipleComponent]
+[RequireComponent(typeof(PushPullTarget))]
+public sealed class PushPullTargetVisuals : MonoBehaviour
 {
-    [Header("References")]
     [SerializeField] private PushPullTarget pushPullTarget;
 
     [Header("Emission Settings")]
-    [SerializeField] private UnityEngine.Color baseEmissionColorHighlighted;
-    [SerializeField] private UnityEngine.Color baseEmissionColorPushed;
-    [SerializeField] private UnityEngine.Color baseEmissionColorPulled;
+    [SerializeField] private Color baseEmissionColorHighlighted = new Color(1f, .916f, .476f);
+    [SerializeField] private Color baseEmissionColorPushed = new Color(1f, .422f, .363f);
+    [SerializeField] private Color baseEmissionColorPulled = new Color(.458f, .58f, 1f);
+    [SerializeField] private float defaultIntensity;
+    [SerializeField] private float highlightedIntensity = 1.8f;
+    [SerializeField] private float pushPulledIntensity = 1.4f;
 
-    [SerializeField] private float defaultIntensity = 0f;             // starting intensity
-    [SerializeField] private float highlightedIntensity = 2f;         // intensity when highlighted
-    [SerializeField] private float pushPulledIntensity = 1.4f;         // intensity when pushed and pulled
+    private const float k_FadeSeconds = 0.2f;
+    private static readonly int s_highlightId = Shader.PropertyToID("_KineticHighlight");
 
-
-    private Renderer _renderer;
-    private MaterialPropertyBlock _mpb;
-    private Coroutine _currentRoutine;
-
-    private static readonly int s_emissionColorId = Shader.PropertyToID("_EmissionColor");
-
-    private float _currentIntensity;
+    private readonly List<(Renderer Mesh, bool HadLayer)> _renderers = new();
+    private readonly List<Material> _slots = new();
+    private MaterialPropertyBlock _block;
+    private uint _mask;
     private bool _isHighlighted;
+    private bool _visible;
+    private float _intensity;
+    private float _start;
+    private float _end;
+    private float _elapsed;
+    private float _duration;
+    private Color _color;
 
     private void Awake()
     {
-        _renderer = GetComponentInParent<Renderer>();
-        // Property blocks can change the color but cannot enable the shader variant.
-        Material material = _renderer.sharedMaterial;
-        if (material != null && material.HasProperty(s_emissionColorId))
-            material.EnableKeyword("_EMISSION");
+        if (!pushPullTarget)
+            pushPullTarget = GetComponent<PushPullTarget>();
 
-        _mpb = new MaterialPropertyBlock();
-
-        _currentIntensity = defaultIntensity;
-        ApplyEmission(_currentIntensity, baseEmissionColorHighlighted);
-
-        // Spawned coins can receive their first impulse before Start.
-        if (pushPullTarget == null)
+        _mask = RenderingLayerMask.GetMask(PushPullHighlightFeature.k_LayerName);
+        _block = new MaterialPropertyBlock();
+        foreach (var mesh in GetComponentsInChildren<Renderer>(true))
         {
-            Debug.LogError("PushPullTargetVisuals: PushPullTarget reference is missing.");
-            return;
+            // Exclude trails, particles, and independently targetable descendants.
+            if ((mesh is MeshRenderer || mesh is SkinnedMeshRenderer) &&
+                mesh.GetComponentInParent<PushPullTarget>(true) == pushPullTarget)
+            {
+                _renderers.Add((mesh, (mesh.renderingLayerMask & _mask) != 0));
+                mesh.GetSharedMaterials(_slots);
+            }
         }
+        _slots.Clear();
+    }
+
+    private void OnEnable()
+    {
         pushPullTarget.OnHighlighted += HandleHighlighted;
         pushPullTarget.OnUnHighlighted += HandleUnHighlighted;
         pushPullTarget.OnPushed += HandlePushed;
         pushPullTarget.OnPulled += HandlePulled;
+        ApplyEmission(defaultIntensity, baseEmissionColorHighlighted);
     }
 
-    private void HandlePulled()
+    private void OnDisable()
     {
-        LerpEmissionTo(pushPulledIntensity, 0.2f, baseEmissionColorPulled);
-    }
-
-    private void HandlePushed()
-    {
-        LerpEmissionTo(pushPulledIntensity, 0.2f, baseEmissionColorPushed);
-    }
-
-    private void HandleUnHighlighted()
-    {
+        if (pushPullTarget)
+        {
+            pushPullTarget.OnHighlighted -= HandleHighlighted;
+            pushPullTarget.OnUnHighlighted -= HandleUnHighlighted;
+            pushPullTarget.OnPushed -= HandlePushed;
+            pushPullTarget.OnPulled -= HandlePulled;
+        }
+        _duration = 0f;
         _isHighlighted = false;
-        LerpEmissionTo(0f, 0.2f, baseEmissionColorHighlighted);
+        ApplyEmission(0f, Color.clear);
     }
 
     private void HandleHighlighted()
     {
         _isHighlighted = true;
-        LerpEmissionTo(highlightedIntensity, 0.2f, baseEmissionColorHighlighted);
+        LerpEmissionTo(highlightedIntensity, k_FadeSeconds, baseEmissionColorHighlighted);
     }
 
-    /// <summary>
-    /// Public API: smoothly go to a new emission intensity over time.
-    /// </summary>
-    public void LerpEmissionTo(float targetIntensity, float duration, UnityEngine.Color color)
+    private void HandleUnHighlighted()
     {
-        if (_currentRoutine != null)
-            StopCoroutine(_currentRoutine);
-
-        _currentRoutine = StartCoroutine(LerpEmissionRoutine(targetIntensity, duration, color));
+        _isHighlighted = false;
+        LerpEmissionTo(defaultIntensity, k_FadeSeconds, baseEmissionColorHighlighted);
     }
 
-    IEnumerator LerpEmissionRoutine(float targetIntensity, float duration, UnityEngine.Color color)
+    private void HandlePushed() => LerpEmissionTo(pushPulledIntensity, k_FadeSeconds, baseEmissionColorPushed);
+    private void HandlePulled() => LerpEmissionTo(pushPulledIntensity, k_FadeSeconds, baseEmissionColorPulled);
+
+    public void LerpEmissionTo(float targetIntensity, float duration, Color color)
     {
-        float startIntensity = _currentIntensity;
-        float time = 0f;
-
-        // Handle 0 duration edge case
-        if (duration <= 0f)
-        {
-            _currentIntensity = targetIntensity;
-            ApplyEmission(_currentIntensity, color);
-            yield break;
-        }
-
-        while (time < duration)
-        {
-            time += Time.deltaTime;
-            float t = Mathf.Clamp01(time / duration);
-
-            _currentIntensity = Mathf.Lerp(startIntensity, targetIntensity, t);
-            ApplyEmission(_currentIntensity, color);
-
-            yield return null;
-        }
-
-        if (_isHighlighted)
-        {
-            _currentIntensity = highlightedIntensity;
-            ApplyEmission(_currentIntensity, baseEmissionColorHighlighted);
-        }
-        else
-        {
-            _currentIntensity = 0f;
-            ApplyEmission(_currentIntensity, baseEmissionColorHighlighted);
-        }
-
-        _currentRoutine = null;
+        _start = _intensity;
+        _end = targetIntensity;
+        _color = color;
+        _duration = duration;
+        _elapsed = 0f;
+        ApplyEmission(duration > 0f ? _start : _end, color);
     }
 
-    void ApplyEmission(float intensity, UnityEngine.Color color)
+    private void Update()
     {
-        _renderer.GetPropertyBlock(_mpb);
+        if (_duration <= 0f)
+            return;
 
-        // Multiply base color by intensity (HDR-friendly if you go above 1)
-        UnityEngine.Color emissive = color * intensity;
+        _elapsed += Time.deltaTime;
+        if (_elapsed < _duration)
+        {
+            ApplyEmission(Mathf.Lerp(_start, _end, _elapsed / _duration), _color);
+            return;
+        }
 
-        _mpb.SetColor(s_emissionColorId, emissive);
-        _renderer.SetPropertyBlock(_mpb);
+        _duration = 0f;
+        ApplyEmission(_isHighlighted ? highlightedIntensity : defaultIntensity, baseEmissionColorHighlighted);
+    }
+
+    private void ApplyEmission(float intensity, Color color)
+    {
+        _intensity = intensity;
+        bool visible = intensity > 0f;
+        if (!visible && !_visible)
+            return;
+
+        foreach (var (mesh, hadLayer) in _renderers)
+        {
+            if (!mesh)
+                continue;
+
+            if (!hadLayer && visible != _visible)
+                mesh.renderingLayerMask = visible ? mesh.renderingLayerMask | _mask : mesh.renderingLayerMask & ~_mask;
+
+            mesh.GetPropertyBlock(_block);
+            _block.SetColor(s_highlightId, color * intensity);
+            mesh.SetPropertyBlock(_block);
+
+            // A material-specific block takes precedence over the renderer block.
+            // Only touch slots that already have overrides.
+            mesh.GetSharedMaterials(_slots);
+            for (int i = 0; i < _slots.Count; i++)
+            {
+                mesh.GetPropertyBlock(_block, i);
+                if (_block.isEmpty)
+                    continue;
+                _block.SetColor(s_highlightId, color * intensity);
+                mesh.SetPropertyBlock(_block, i);
+            }
+            _slots.Clear();
+        }
+        _visible = visible;
     }
 }
-
-

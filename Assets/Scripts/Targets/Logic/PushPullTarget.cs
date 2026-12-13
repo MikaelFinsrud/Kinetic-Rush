@@ -23,6 +23,7 @@ public class PushPullTarget : MonoBehaviour, IResettable
     private float _nextPushImpulseTime;
     private float _nextPullImpulseTime;
     private Collider _targetCollider;
+    private MeshRenderer _targetRenderer;
     private Coin _coin;
 
     public TargetKind Kind => kind;
@@ -40,6 +41,21 @@ public class PushPullTarget : MonoBehaviour, IResettable
     {
         Vector3 center = ColliderCenter;
         Vector3 direction = center - eye;
+        // The acquisition trigger extends well beyond the metal. Intersect in
+        // local space so rotated plates use their thin face and rendered pose.
+        if (_targetRenderer != null && _targetCollider != null && _targetCollider.isTrigger)
+        {
+            Transform visual = _targetRenderer.transform;
+            Bounds bounds = _targetRenderer.localBounds;
+            Vector3 origin = visual.InverseTransformPoint(eye);
+            Ray ray = new Ray(origin, bounds.center - origin);
+            if (bounds.IntersectRay(ray, out float distance))
+            {
+                Vector3 surface = visual.TransformPoint(ray.GetPoint(distance));
+                return surface + (eye - surface).normalized * 0.04f;
+            }
+        }
+
         if (_targetCollider == null || !_targetCollider.Raycast(new Ray(eye, direction), out RaycastHit hit, direction.magnitude))
             return RenderedCenterOfMass;
 
@@ -121,6 +137,7 @@ public class PushPullTarget : MonoBehaviour, IResettable
     {
         Body = GetComponentInParent<Rigidbody>();
         _targetCollider = GetComponentInChildren<Collider>();
+        TryGetComponent(out _targetRenderer);
         if (kind == TargetKind.Coin)
             TryGetComponent(out _coin);
         IsAnchored = kind == TargetKind.GenericAlwaysAnchored;

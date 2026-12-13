@@ -116,7 +116,7 @@ public sealed class LevelCompletionTests
         var hazard = new GameObject("Test Hazard");
         var collider = hazard.AddComponent<BoxCollider>();
         collider.isTrigger = isTrigger;
-        var contact = hazard.AddComponent(GameType("ContactHazard"));
+        var contact = hazard.AddComponent(GameType("Hazard"));
         var cause = Field(contact, "_cause");
         cause.SetValue(contact, Enum.Parse(cause.FieldType, "Lava"));
         hazard.transform.position = death.GetComponent<Collider>().bounds.center;

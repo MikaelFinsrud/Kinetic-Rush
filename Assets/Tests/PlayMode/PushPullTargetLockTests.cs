@@ -552,6 +552,129 @@ public sealed class PushPullTargetLockTests
             Object.DestroyImmediate(settings);
         }
     }
+
+    [UnityTest]
+    public IEnumerator MetalTargetsFlashWithoutMaterialEmissionAndKeepSparksOnTheVisibleFace()
+    {
+        var type = GameType("PushPullTarget");
+        var sparks = type.GetMethod("GetSparkPosition", k_PrivateInstance);
+        var block = new MaterialPropertyBlock();
+        int emission = Shader.PropertyToID("_KineticHighlight");
+        foreach (string suffix in new[] { "", "Anchored", "AnchoredGround", "FlatAnchored", "Coin" })
+        {
+            string name = suffix == "Coin" ? suffix : "PushPullTargetCube" + suffix;
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Prefabs/PushPullTargets/" + name + ".prefab");
+            var instance = Object.Instantiate(prefab, Vector3.up * 100f, Quaternion.Euler(25f, 40f, 0f));
+            try
+            {
+                var target = instance.GetComponent(type);
+                var renderer = instance.GetComponent<MeshRenderer>();
+                var mesh = instance.GetComponent<MeshFilter>().sharedMesh;
+                Assert.That(renderer.sharedMaterials.Length, Is.EqualTo(mesh.subMeshCount), name);
+                foreach (var material in renderer.sharedMaterials)
+                {
+                    Assert.That(material.IsKeywordEnabled("_EMISSION"), Is.False, name);
+                    Assert.That(material.GetFloat("_Metallic"), Is.GreaterThan(0.5f), name);
+                }
+
+                Vector3 eye = instance.transform.position + instance.transform.up * 6f;
+                Vector3 point = (Vector3)sparks.Invoke(target, new object[] { eye });
+                float height = Vector3.Dot(point - instance.transform.position, instance.transform.up);
+                float face = mesh.bounds.max.y * instance.transform.localScale.y;
+                Assert.That(height, Is.EqualTo(face + 0.04f).Within(0.025f), name);
+
+                type.GetMethod("Target").Invoke(target, null);
+                yield return new WaitForSeconds(0.25f);
+                renderer.GetPropertyBlock(block);
+                Color highlight = block.GetColor(emission);
+                Assert.That(highlight.g, Is.GreaterThan(highlight.b), name);
+                foreach (bool push in new[] { true, false })
+                {
+                    type.GetMethod("RegisterImpulse").Invoke(target, new object[] { push });
+                    renderer.GetPropertyBlock(block);
+                    Color flash = block.GetColor(emission);
+                    Assert.That(push ? flash.r : flash.b, Is.GreaterThan(flash.g), name);
+                }
+                type.GetMethod("Untarget").Invoke(target, null);
+                yield return new WaitForSeconds(0.25f);
+                renderer.GetPropertyBlock(block);
+                Assert.That(block.GetColor(emission).maxColorComponent, Is.Zero, name);
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+    }
+    [UnityTest]
+    public IEnumerator HighlightRendersOnUnlitChildWithoutChangingSharedMaterial()
+    {
+        if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+            Assert.Ignore("Requires a graphics device for pixel readback.");
+
+        var root = new GameObject("Target");
+        var child = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        var other = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        var cameraObject = new GameObject("Highlight Test Camera");
+        var camera = cameraObject.AddComponent<Camera>();
+        var shared = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+        var texture = new RenderTexture(64, 32, 24);
+        var pixels = new Texture2D(64, 32);
+        var previous = RenderTexture.active;
+        try
+        {
+            camera.enabled = false;
+            camera.orthographic = true;
+            camera.orthographicSize = 1f;
+            camera.targetTexture = texture;
+            camera.transform.position = Vector3.up * 1000f;
+            root.transform.position = camera.transform.position + Vector3.forward * 4f;
+            child.transform.SetParent(root.transform, false);
+            child.transform.localPosition = Vector3.left;
+            other.transform.position = root.transform.position + Vector3.right;
+            shared.color = Color.black;
+            var renderer = child.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = shared;
+            other.GetComponent<MeshRenderer>().sharedMaterial = shared;
+            var overrides = new MaterialPropertyBlock();
+            int baseColor = Shader.PropertyToID("_BaseColor");
+            overrides.SetColor(baseColor, Color.blue);
+            renderer.SetPropertyBlock(overrides, 0);
+            uint layers = renderer.renderingLayerMask;
+            var visuals = (Behaviour)root.AddComponent(GameType("PushPullTargetVisuals"));
+            var target = root.GetComponent(GameType("PushPullTarget"));
+            target.GetType().GetMethod("Target").Invoke(target, null);
+            yield return new WaitForSeconds(0.25f);
+
+            camera.Render();
+            RenderTexture.active = texture;
+            pixels.ReadPixels(new Rect(0, 0, 64, 32), 0, 0);
+            Assert.That(pixels.GetPixel(16, 16).r, Is.GreaterThan(0.5f));
+            Assert.That(pixels.GetPixel(48, 16).r, Is.LessThan(0.1f));
+            Assert.That(renderer.sharedMaterial, Is.SameAs(shared));
+            visuals.enabled = false;
+            Assert.That(renderer.renderingLayerMask, Is.EqualTo(layers));
+            renderer.GetPropertyBlock(overrides, 0);
+            Assert.That(overrides.GetColor(baseColor), Is.EqualTo(Color.blue));
+            camera.Render();
+            RenderTexture.active = texture;
+            pixels.ReadPixels(new Rect(0, 0, 64, 32), 0, 0);
+            Assert.That(pixels.GetPixel(16, 16).r, Is.LessThan(0.1f));
+            Assert.That(pixels.GetPixel(16, 16).b, Is.GreaterThan(0.5f));
+        }
+        finally
+        {
+            RenderTexture.active = previous;
+            camera.targetTexture = null;
+            Object.DestroyImmediate(cameraObject);
+            Object.DestroyImmediate(root);
+            Object.DestroyImmediate(other);
+            Object.DestroyImmediate(shared);
+            Object.DestroyImmediate(texture);
+            Object.DestroyImmediate(pixels);
+        }
+    }
 #endif
 
     private static void AssertCameraAnchor(Camera camera, LineRenderer line)
