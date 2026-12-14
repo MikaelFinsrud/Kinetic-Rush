@@ -19,6 +19,14 @@ Use placeable prefabs from the project library when building levels. Keep modula
 
 After changing the library, check for missing references, unintended vendor dependencies, scene paths and compilation errors. Run affected EditMode and PlayMode tests.
 
+## Environment prefab organization
+
+Under `Assets/_Project/Prefabs/Environment/`, file individual pieces and vendor-authored structures by source pack. Use `Polyart - Dreamscape Castle/` and `TriForge - Fantasy Forest/`. Keep the pack's category structure and put project variants beside their source equivalents.
+
+Group custom combinations from any pack under `Assemblies/` by use. Choose `Buildings/`, `Interiors/`, `Floating Islands/`, `Platforms/`, `Bridges/` or `Decorations/`. Keep shared fog and cloud prefabs in `Atmosphere/`, breakables in `Breakable/` and environmental hazards in `Hazards/`. Interactive metal variants belong in `Prefabs/PushPullTargets/Metal/`.
+
+Do not recreate the Sky Ruins prefab folder. The existing `Art/Environment/Castle/`, `Woodlands/` and `Sky Ruins/` folders store art dependencies separately. Keep `LEVEL_KIT.md` and the Level Kit browser filters aligned with prefab folder changes.
+
 # Asset sourcing
 
 Never use generative AI to create or edit game assets or promotional content, including placeholders. Use only human-made assets created by the developer or obtained from licensed sources. Check downloaded assets for AI use and licensing before adopting them. If provenance is unclear, flag it and leave the asset out.

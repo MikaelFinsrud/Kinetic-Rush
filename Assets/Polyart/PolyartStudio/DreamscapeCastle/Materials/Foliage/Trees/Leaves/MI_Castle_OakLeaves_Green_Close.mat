@@ -37,8 +37,7 @@ Material:
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
-  stringTagMap:
-    RenderType: TransparentCutout
+  stringTagMap: {}
   disabledShaderPasses:
   - MOTIONVECTORS
   m_LockedProperties: 
@@ -183,6 +182,8 @@ Material:
     - _QueueControl: 0
     - _QueueOffset: 0
     - _Roughness: 1
+    - _ScreenSpaceReflections: 1
+    - _ScreenSpaceReflectionsContributeTransparent: 1
     - _SecondColorFade: 0.1
     - _SecondColorOffset: -0.07
     - _SecondColorOverlayType: 2
@@ -195,6 +196,8 @@ Material:
     - _Subsurface_Fresnel_Transition_Smoothness: 0.64
     - _Subsurface_Intensity: 1.3
     - _Subsurface_Transition_Smoothness: 1
+    - _Sway_Height_Gradience: 0
+    - _Sway_Height_Weight: 0
     - _Sway_Wind_Intensity: 0.5
     - _Sway_Wind_Speed: 1
     - _Sway_Wind_Time_Random_Offset_Amount: 0

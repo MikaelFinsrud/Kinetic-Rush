@@ -68,14 +68,14 @@ namespace KineticRush.Editor
             return category switch
             {
                 "All" => true,
-                "Assemblies" => Has("/Assemblies/") || Has("/Assembled/") || Has("/Structures/"),
-                "Buildings" => Has("/BuildingsFull/") || Has("CastleHouse") || Has("Shop_Assembled") || Has("Gatehouse"),
+                "Assemblies" => Has(k_Environment + "Assemblies/"),
+                "Buildings" => Has("/Buildings/") || Has("/BuildingsFull/") || Has("/Structures/") || Has("CastleHouse") || Has("Shop_Assembled") || Has("Gatehouse"),
                 "Towers" => Has("Tower") || Has("Keep"),
                 "Interiors" => !Has("NoInterior") && (Has("Interior") || Has("/Church/") || Has("/Dungeon/") || Has("Ceiling")),
-                "Modular" => Has("/Building/") || Has("/Ruins/") || Has("/Platforms/") || Has("/Paths/"),
+                "Modular" => Has("/Building/") || Has("/Ruins/") || Has("/Platforms/") || Has("/Bridges/"),
                 "Terrain" => Has("/Stones/") || Has("/Rocks/") || Has("Cliff") || Has("Mountain") || Has("/Terrain/") || Has("Island"),
                 "Foliage" => Has("/Foliage/") || Has("/Trees/") || Has("Ivy") || Has("Fern") || Has("Foliage/"),
-                "Props" => Has("/Props/") || Has("/Doodads/") || Has("/Pieces/"),
+                "Props" => Has("/Props/") || Has("/Doodads/") || Has("/Decorations/"),
                 "Effects" => Has("/VFX/") || Has("/Atmosphere/"),
                 _ => Has(k_Metal + category + "/")
             };

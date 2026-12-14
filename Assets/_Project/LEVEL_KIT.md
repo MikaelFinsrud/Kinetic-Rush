@@ -4,7 +4,7 @@ Open **Tools → Kinetic Rush → Level Kit**. Choose a category, type part of a
 
 ## Start with an assembly
 
-The following prefabs live in `Prefabs/Environment/Assemblies`. Place the root at walking height. Dimensions in the names describe the nominal footprint in metres. Trim, foliage and rocks can extend past the edge.
+Under `Prefabs/Environment/Assemblies`, find High Gallery and Vaulted Crossing in `Interiors`, Watch House and Lookout in `Buildings`, and Orchard Isle in `Floating Islands`. Place the root at walking height. Dimensions in the names describe the nominal footprint in metres. Trim, foliage and rocks can extend past the edge.
 
 | Prefab | Layout |
 | --- | --- |
@@ -22,13 +22,14 @@ Paths below are relative to `Assets/_Project/Prefabs/Environment`.
 
 | Folder | What to look for |
 | --- | --- |
-| `Castle/BuildingsFull` | Small and medium homes, store, cathedral, catacombs and keep. Start with the Interior variant for a furnished space. Interior and Exterior versions share geometry, so placing both at the same coordinates causes overlapping surfaces. |
-| `Castle/Building` | Church and shop sections, modular floors, walls, stairs, bridges and tower assemblies. NoInterior variants suit distant buildings. |
-| `Woodlands/Ruins/Interior` | Doors, windows, halls, cells, stairs and modular rooms. Pick matching nominal widths and heights. Check the pivot before snapping. |
-| `Woodlands/Ruins/Structures` | Ruined towers, gates and a keep. |
-| `Castle/Stones`, `Woodlands/Rocks`, `Woodlands/Trees` | Cliffs, outcrops and seasonal vegetation. Use the Terrain and Foliage filters for related pieces. |
-| `Castle/Props`, `Woodlands/Doodads` | Decorative furnishings and small objects. Choose interactive equivalents from the metal categories. |
-| `Sky Ruins` | Existing curated project pieces, including some modules shared with the new sets. Search across categories to find these. |
+| `Polyart - Dreamscape Castle/BuildingsFull` | Small and medium homes, store, cathedral, catacombs and keep. Start with the Interior variant for a furnished space. Interior and Exterior versions share geometry, so placing both at the same coordinates causes overlapping surfaces. |
+| `Polyart - Dreamscape Castle/Building` | Church and shop sections, modular floors, walls, stairs, bridges and tower assemblies. NoInterior variants suit distant buildings. |
+| `TriForge - Fantasy Forest/Ruins/Interior` | Doors, windows, halls, cells, stairs and modular rooms. Pick matching nominal widths and heights. Check the pivot before snapping. |
+| `TriForge - Fantasy Forest/Ruins/Structures` | Ruined towers, gates and a keep. |
+| `Polyart - Dreamscape Castle/Stones`, `TriForge - Fantasy Forest/Rocks`, `TriForge - Fantasy Forest/Trees` | Cliffs, outcrops and seasonal vegetation. Use the Terrain and Foliage filters for related pieces. |
+| `Polyart - Dreamscape Castle/Props`, `TriForge - Fantasy Forest/Doodads` | Decorative furnishings and small objects. Choose interactive equivalents from the metal categories. |
+| `Assemblies` | Custom Buildings, Interiors, Floating Islands, Platforms, Bridges and Decorations. Use the Assemblies filter to browse all six folders. |
+| `Atmosphere` | Fog and cloud effects. |
 
 The kit uses copies of Polyart Dreamscape Castle and TriForge Fantasy Worlds – Forest. Matching geometry keeps its original scale and pivot. The project uses cooler masonry and restrained greens, with original seasonal variants. Keep the temporary Level01 panorama out of new scenes.
 
