@@ -1,0 +1,159 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &889749104054145775
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2755483718937690660}
+  - component: {fileID: 2272900055954474618}
+  - component: {fileID: 3521713480023957917}
+  - component: {fileID: 1837138401130693863}
+  m_Layer: 7
+  m_Name: Fixed - Prison Wall 2x4 01
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2755483718937690660
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 889749104054145775}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8835925475447063037}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &2272900055954474618
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 889749104054145775}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.37082294, y: 3.9951057, z: 2.0584404}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &3521713480023957917
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 889749104054145775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7df2c85df6ed634dafa81f4a407ef90, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PushPullTarget
+  kind: 0
+  impulseCooldown: 0.25
+  interactionMass: 13.198128
+  pullForceMultiplier: 1
+--- !u!114 &1837138401130693863
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 889749104054145775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd99f5b838f3d444b83fe5fdf66e3c9c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PushPullTargetVisuals
+  pushPullTarget: {fileID: 3521713480023957917}
+  baseEmissionColorHighlighted: {r: 1, g: 0.916, b: 0.476, a: 1}
+  baseEmissionColorPushed: {r: 1, g: 0.422, b: 0.363, a: 1}
+  baseEmissionColorPulled: {r: 0.458, g: 0.58, b: 1, a: 1}
+  defaultIntensity: 0
+  highlightedIntensity: 1.8
+  pushPulledIntensity: 1.4
+--- !u!1001 &1857321741500928718
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2755483718937690660}
+    m_Modifications:
+    - target: {fileID: 2611092432469747470, guid: 222c6dc2e0be97f44846a534ec20e2ff, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7158765380014248755, guid: 222c6dc2e0be97f44846a534ec20e2ff, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.07795857
+      objectReference: {fileID: 0}
+    - target: {fileID: 7158765380014248755, guid: 222c6dc2e0be97f44846a534ec20e2ff, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -1.9892025
+      objectReference: {fileID: 0}
+    - target: {fileID: 7158765380014248755, guid: 222c6dc2e0be97f44846a534ec20e2ff, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.87703675
+      objectReference: {fileID: 0}
+    - target: {fileID: 7158765380014248755, guid: 222c6dc2e0be97f44846a534ec20e2ff, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7158765380014248755, guid: 222c6dc2e0be97f44846a534ec20e2ff, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7158765380014248755, guid: 222c6dc2e0be97f44846a534ec20e2ff, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7158765380014248755, guid: 222c6dc2e0be97f44846a534ec20e2ff, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7158765380014248755, guid: 222c6dc2e0be97f44846a534ec20e2ff, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7158765380014248755, guid: 222c6dc2e0be97f44846a534ec20e2ff, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7158765380014248755, guid: 222c6dc2e0be97f44846a534ec20e2ff, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7499297688042424713, guid: 222c6dc2e0be97f44846a534ec20e2ff, type: 3}
+      propertyPath: m_Name
+      value: P_FW01_Prison_Wall_2x4_01
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 222c6dc2e0be97f44846a534ec20e2ff, type: 3}
+--- !u!4 &8835925475447063037 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7158765380014248755, guid: 222c6dc2e0be97f44846a534ec20e2ff, type: 3}
+  m_PrefabInstance: {fileID: 1857321741500928718}
+  m_PrefabAsset: {fileID: 0}

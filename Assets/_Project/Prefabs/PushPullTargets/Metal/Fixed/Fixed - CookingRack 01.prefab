@@ -1,0 +1,167 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7222747737238400392
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3033761539886261788}
+  - component: {fileID: 55580516050791954}
+  - component: {fileID: 3022821471608205944}
+  - component: {fileID: 5331721057158144094}
+  m_Layer: 7
+  m_Name: Fixed - CookingRack 01
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3033761539886261788
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7222747737238400392}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7667274910237309074}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &55580516050791954
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7222747737238400392}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.4071895, y: 1.6915778, z: 2.5163896}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &3022821471608205944
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7222747737238400392}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7df2c85df6ed634dafa81f4a407ef90, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PushPullTarget
+  kind: 0
+  impulseCooldown: 0.25
+  interactionMass: 20
+  pullForceMultiplier: 1
+--- !u!114 &5331721057158144094
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7222747737238400392}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd99f5b838f3d444b83fe5fdf66e3c9c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PushPullTargetVisuals
+  pushPullTarget: {fileID: 3022821471608205944}
+  baseEmissionColorHighlighted: {r: 1, g: 0.916, b: 0.476, a: 1}
+  baseEmissionColorPushed: {r: 1, g: 0.422, b: 0.363, a: 1}
+  baseEmissionColorPulled: {r: 0.458, g: 0.58, b: 1, a: 1}
+  defaultIntensity: 0
+  highlightedIntensity: 1.8
+  pushPulledIntensity: 1.4
+--- !u!1001 &281073213281335823
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 3033761539886261788}
+    m_Modifications:
+    - target: {fileID: 993608227616995324, guid: fcf9ec73a926cea409551be854c85558, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1321855986915051138, guid: fcf9ec73a926cea409551be854c85558, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2114183536345901368, guid: fcf9ec73a926cea409551be854c85558, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7118752702976694311, guid: fcf9ec73a926cea409551be854c85558, type: 3}
+      propertyPath: m_Name
+      value: P_FW01_CookingRack_01
+      objectReference: {fileID: 0}
+    - target: {fileID: 7602414207517541021, guid: fcf9ec73a926cea409551be854c85558, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.56656414
+      objectReference: {fileID: 0}
+    - target: {fileID: 7602414207517541021, guid: fcf9ec73a926cea409551be854c85558, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.7371797
+      objectReference: {fileID: 0}
+    - target: {fileID: 7602414207517541021, guid: fcf9ec73a926cea409551be854c85558, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.8311974
+      objectReference: {fileID: 0}
+    - target: {fileID: 7602414207517541021, guid: fcf9ec73a926cea409551be854c85558, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7602414207517541021, guid: fcf9ec73a926cea409551be854c85558, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7602414207517541021, guid: fcf9ec73a926cea409551be854c85558, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7602414207517541021, guid: fcf9ec73a926cea409551be854c85558, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7602414207517541021, guid: fcf9ec73a926cea409551be854c85558, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7602414207517541021, guid: fcf9ec73a926cea409551be854c85558, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7602414207517541021, guid: fcf9ec73a926cea409551be854c85558, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: fcf9ec73a926cea409551be854c85558, type: 3}
+--- !u!4 &7667274910237309074 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7602414207517541021, guid: fcf9ec73a926cea409551be854c85558, type: 3}
+  m_PrefabInstance: {fileID: 281073213281335823}
+  m_PrefabAsset: {fileID: 0}

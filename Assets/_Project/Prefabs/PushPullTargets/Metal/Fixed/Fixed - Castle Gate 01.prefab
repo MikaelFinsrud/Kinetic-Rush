@@ -1,0 +1,167 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &9188936698289769807
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8998504349857032686}
+  - component: {fileID: 6996257304810257707}
+  - component: {fileID: 470439546815469857}
+  - component: {fileID: 2335112555298379389}
+  m_Layer: 7
+  m_Name: Fixed - Castle Gate 01
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8998504349857032686
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9188936698289769807}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 9156221648166134710}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &6996257304810257707
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9188936698289769807}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.20203876, y: 3.6638315, z: 3.1690083}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &470439546815469857
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9188936698289769807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7df2c85df6ed634dafa81f4a407ef90, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PushPullTarget
+  kind: 0
+  impulseCooldown: 0.25
+  interactionMass: 10.383256
+  pullForceMultiplier: 1
+--- !u!114 &2335112555298379389
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9188936698289769807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd99f5b838f3d444b83fe5fdf66e3c9c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PushPullTargetVisuals
+  pushPullTarget: {fileID: 470439546815469857}
+  baseEmissionColorHighlighted: {r: 1, g: 0.916, b: 0.476, a: 1}
+  baseEmissionColorPushed: {r: 1, g: 0.422, b: 0.363, a: 1}
+  baseEmissionColorPulled: {r: 0.458, g: 0.58, b: 1, a: 1}
+  defaultIntensity: 0
+  highlightedIntensity: 1.8
+  pushPulledIntensity: 1.4
+--- !u!1001 &9194587402119660615
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8998504349857032686}
+    m_Modifications:
+    - target: {fileID: 38513234544748529, guid: 07282017ceed462418b7c8fae0c938ef, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.0019495487
+      objectReference: {fileID: 0}
+    - target: {fileID: 38513234544748529, guid: 07282017ceed462418b7c8fae0c938ef, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -1.7484926
+      objectReference: {fileID: 0}
+    - target: {fileID: 38513234544748529, guid: 07282017ceed462418b7c8fae0c938ef, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.5778961
+      objectReference: {fileID: 0}
+    - target: {fileID: 38513234544748529, guid: 07282017ceed462418b7c8fae0c938ef, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 38513234544748529, guid: 07282017ceed462418b7c8fae0c938ef, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 38513234544748529, guid: 07282017ceed462418b7c8fae0c938ef, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 38513234544748529, guid: 07282017ceed462418b7c8fae0c938ef, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 38513234544748529, guid: 07282017ceed462418b7c8fae0c938ef, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 38513234544748529, guid: 07282017ceed462418b7c8fae0c938ef, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 38513234544748529, guid: 07282017ceed462418b7c8fae0c938ef, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 123762171449586490, guid: 07282017ceed462418b7c8fae0c938ef, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 847524701084368203, guid: 07282017ceed462418b7c8fae0c938ef, type: 3}
+      propertyPath: m_Name
+      value: P_FW01_Castle_Gate_01
+      objectReference: {fileID: 0}
+    - target: {fileID: 2272631013749565748, guid: 07282017ceed462418b7c8fae0c938ef, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3318221180886421827, guid: 07282017ceed462418b7c8fae0c938ef, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 07282017ceed462418b7c8fae0c938ef, type: 3}
+--- !u!4 &9156221648166134710 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 38513234544748529, guid: 07282017ceed462418b7c8fae0c938ef, type: 3}
+  m_PrefabInstance: {fileID: 9194587402119660615}
+  m_PrefabAsset: {fileID: 0}

@@ -1,0 +1,217 @@
+using System;
+using UnityEngine;
+
+public class PushPullTarget : MonoBehaviour, IResettable
+{
+    public enum TargetKind
+    {
+        GenericAlwaysAnchored,
+        GenericLoose,
+        Coin,
+        Suspended
+    }
+
+    [Header("Push/Pull Settings")]
+    [SerializeField] private TargetKind kind = TargetKind.GenericAlwaysAnchored;
+    [SerializeField] private float impulseCooldown = 0.25f;
+    // "Interaction mass" used for how much this influences vs is influenced by the player.
+    // If zero/negative, we fall back to Rigidbody.mass.
+    [SerializeField] private float interactionMass = 50f;
+    // When anchored, we treat this as effectively infinite mass (world-attached).
+    [SerializeField] private float pullForceMultiplier = 1f;
+    public float PullForceMultiplier { get { return pullForceMultiplier; } }
+
+    private float _nextPushImpulseTime;
+    private float _nextPullImpulseTime;
+    private Collider _targetCollider;
+    private MeshRenderer _targetRenderer;
+    private Coin _coin;
+
+    public TargetKind Kind => kind;
+    // A suspended body's joint owns its motion, including when it meets a wall.
+    internal bool CanAnchorToSurface => kind == TargetKind.GenericLoose || kind == TargetKind.Coin;
+    public bool IsAnchored { get; private set; }
+    internal bool IsPushReactionSuppressed { get; private set; }
+    internal bool IsCoinTouchingSolidSurface => _coin != null && _coin.IsTouchingSolidSurface;
+
+    internal void SuppressPushReaction() => IsPushReactionSuppressed = true;
+    internal void BeginPush() => IsPushReactionSuppressed = false;
+
+    public Rigidbody Body { get; private set; }
+    public Vector3 ColliderCenter => _targetCollider != null ? _targetCollider.bounds.center : transform.position;
+
+    internal Vector3 GetSparkPosition(Vector3 eye)
+    {
+        Vector3 center = ColliderCenter;
+        Vector3 direction = center - eye;
+        // The acquisition trigger extends well beyond the metal. Intersect in
+        // local space so rotated plates use their thin face and rendered pose.
+        if (_targetRenderer != null && _targetCollider != null && _targetCollider.isTrigger)
+        {
+            Transform visual = _targetRenderer.transform;
+            Bounds bounds = _targetRenderer.localBounds;
+            Vector3 origin = visual.InverseTransformPoint(eye);
+            Ray ray = new Ray(origin, bounds.center - origin);
+            if (bounds.IntersectRay(ray, out float distance))
+            {
+                Vector3 surface = visual.TransformPoint(ray.GetPoint(distance));
+                return surface + (eye - surface).normalized * 0.04f;
+            }
+        }
+
+        if (_targetCollider == null || !_targetCollider.Raycast(new Ray(eye, direction), out RaycastHit hit, direction.magnitude))
+            return RenderedCenterOfMass;
+
+        // Match the interpolated rigidbody pose and lift the flare clear of the face.
+        Vector3 point = hit.point - direction.normalized * 0.04f;
+        if (Body == null)
+            return point;
+
+        return Body.transform.position + Body.transform.rotation * (Quaternion.Inverse(Body.rotation) * (point - Body.position));
+    }
+    public Vector3 WorldCenterOfMass => Body != null ? Body.worldCenterOfMass : ColliderCenter;
+
+    internal Vector3 RenderedCenterOfMass
+    {
+        get
+        {
+            if (Body == null)
+                return ColliderCenter;
+
+            Body.transform.GetPositionAndRotation(out Vector3 position, out Quaternion rotation);
+            return position + rotation * Body.centerOfMass;
+        }
+    }
+
+    public event Action OnHighlighted;
+    public event Action OnUnHighlighted;
+    public event Action OnPushed;
+    public event Action OnPulled;
+
+
+    public float InteractionMass
+    {
+        get
+        {
+            if (IsAnchored)
+                return float.PositiveInfinity;
+
+            if (interactionMass > 0f)
+                return interactionMass;
+
+            if (Body != null)
+                return Body.mass;
+
+            return 50f;
+        }
+    }
+
+    public bool CanReceivePushImpulse => Time.time >= _nextPushImpulseTime;
+    public bool CanReceivePullImpulse => Time.time >= _nextPullImpulseTime;
+
+    public void RegisterImpulse(bool isPush)
+    {
+        if (isPush)
+        {
+            _nextPushImpulseTime = Time.time + impulseCooldown;
+
+            OnPushed?.Invoke();
+        }
+        else
+        {
+            _nextPullImpulseTime = Time.time + impulseCooldown;
+
+            OnPulled?.Invoke();
+        }
+    }
+
+    public void Target()
+    {
+        OnHighlighted?.Invoke();
+    }
+
+    public void Untarget()
+    {
+        OnUnHighlighted?.Invoke();
+        SetAnchored(false);
+    }
+
+    private void Awake()
+    {
+        Body = GetComponentInParent<Rigidbody>();
+        _targetCollider = GetComponentInChildren<Collider>();
+        TryGetComponent(out _targetRenderer);
+        if (kind == TargetKind.Coin)
+            TryGetComponent(out _coin);
+        IsAnchored = kind == TargetKind.GenericAlwaysAnchored;
+    }
+
+    private void Start()
+    {
+        CaptureInitialState();
+    }
+
+    /// <summary>
+    /// Call this from your coin logic when it hits / sticks to a surface.
+    /// </summary>
+    public void SetAnchored(bool value)
+    {
+        if (!CanAnchorToSurface) return;
+
+        IsAnchored = value;
+
+        if (value && Body != null)
+        {
+            Body.linearVelocity = Vector3.zero;
+            Body.angularVelocity = Vector3.zero;
+            Body.constraints = RigidbodyConstraints.FreezePosition;
+
+        }
+        else if (!value && Body != null)
+        {
+            Body.constraints = RigidbodyConstraints.None;
+        }
+    }
+
+#if UNITY_EDITOR
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = IsAnchored ? Color.red : Color.cyan;
+        Gizmos.DrawWireSphere(transform.position, 0.25f);
+    }
+#endif
+
+    private State _initial;
+
+    [System.Serializable]
+    private struct State
+    {
+        public float interactionMass;
+        public float _nextPushImpulseTime;
+        public float _nextPullImpulseTime;
+        public TargetKind Kind;
+        public bool IsAnchored;
+    }
+
+    public void CaptureInitialState()
+    {
+        _initial = new State
+        {
+            interactionMass = interactionMass,
+            _nextPushImpulseTime = 0f,
+            _nextPullImpulseTime = 0f,
+            Kind = kind,
+            IsAnchored = IsAnchored,
+        };
+    }
+
+    public void RestoreInitialState()
+    {
+        IsPushReactionSuppressed = false;
+        interactionMass = _initial.interactionMass;
+        _nextPushImpulseTime = _initial._nextPushImpulseTime;
+        _nextPullImpulseTime = _initial._nextPullImpulseTime;
+        kind = _initial.Kind;
+        IsAnchored = _initial.IsAnchored;
+    }
+}

@@ -1,3 +1,24 @@
+# Project layout
+
+Keep game-owned content under `Assets/_Project/`. Keep vendor distributions, Unity template files and package-managed files in their original locations. Use Unity's AssetDatabase for moves, renames and copies. Preserve existing GUIDs on moves. Never rewrite prefab or scene YAML by hand. Update hardcoded paths, build scene entries, editor tooling and tests alongside a move.
+
+| Folder under `Assets/_Project/` | Contents |
+| --- | --- |
+| `Art/Environment/` | Project-owned models, textures, materials and shader dependencies for Castle, Woodlands and Sky Ruins |
+| `Art/Materials/`, `Art/Shaders/`, `Art/UI/` | Shared materials, shaders and UI art |
+| `Prefabs/Environment/` | Placeable architecture, interiors, props, terrain, foliage and assembled level pieces |
+| `Prefabs/PushPullTargets/` | Interactive gameplay prefabs, including metal props |
+| `Prefabs/` | Player, camera, managers, hazards, pickups and UI prefabs, grouped by system |
+| `Animation/`, `Audio/`, `VFX/` | Animation clips and controllers, sound and visual effects |
+| `Scenes/`, `Settings/`, `Input/` | Levels, rendering configuration and input actions |
+| `ScriptableObjects/` | Game configuration and data assets |
+| `Scripts/` | Runtime code by system. Separate pure logic, gameplay, data and UI responsibilities. Keep editor-only tools in Editor folders. |
+| `Tests/EditMode/`, `Tests/PlayMode/` | Unit tests and integration tests |
+
+Use placeable prefabs from the project library when building levels. Keep modular pivots, scale and LOD groups intact. Check traversal colliders, layer masks and clearances before treating scenery as playable. Keep decorative versions available for dense sets. Use `PushPullTargetVisuals` on interactive roots and retain the shared highlight renderer feature in each URP renderer. Moving targets need a Rigidbody and restart support. Hanging props need an attachment that moves with the placement root.
+
+After changing the library, check for missing references, unintended vendor dependencies, scene paths and compilation errors. Run affected EditMode and PlayMode tests.
+
 # Asset sourcing
 
 Never use generative AI to create or edit game assets or promotional content, including placeholders. Use only human-made assets created by the developer or obtained from licensed sources. Check downloaded assets for AI use and licensing before adopting them. If provenance is unclear, flag it and leave the asset out.
