@@ -9,7 +9,6 @@ public partial class KineticPlayerMotor
     {
         public KineticRush.Physics.PushPullGravity PowerGravity;
         public float CoyoteTimer;
-        public float SlideTimer;
         public float SlideBufferTimer;
         public float SlideReleaseTimer;
         public float SlideCooldownTimer;

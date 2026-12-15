@@ -46,7 +46,7 @@ internal sealed class SlideFeedback
         bool start = motor.Sliding && !_sliding;
         UpdateAudio(motor, speed, contact);
         _sliding = motor.Sliding;
-        if (!_sliding || Time.deltaTime <= 0f) return;
+        if (!motor.SlidingOnGround || Time.deltaTime <= 0f) return;
 
         _particles.Tick(motor, speed, start, contact, contact ? _gloves.Tip : Vector3.zero);
     }
@@ -71,7 +71,7 @@ internal sealed class SlideFeedback
         _friction.panStereo = contact ? -0.18f : 0f;
         _friction.pitch = 0.85f + speed * 0.55f;
         _friction.volume = Mathf.MoveTowards(_friction.volume,
-            motor.Sliding ? 0.09f + speed * 0.14f : 0f, Time.deltaTime * 2f);
+            motor.SlidingOnGround ? 0.09f + speed * 0.14f : 0f, Time.deltaTime * 2f);
         if (!motor.Sliding && _friction.volume == 0f) _friction.Stop();
     }
 }

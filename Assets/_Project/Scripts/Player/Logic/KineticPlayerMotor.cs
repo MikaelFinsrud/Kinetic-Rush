@@ -13,7 +13,8 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
     public static KineticPlayerMotor Instance { get; private set; }
     public Vector3 Velocity => _rb != null ? _rb.linearVelocity : Vector3.zero;
     public event System.Action OnMovement;
-    public bool Sliding => _state.IsSliding && _state.IsGrounded;
+    public bool Sliding => _state.IsSliding;
+    public bool SlidingOnGround => _state.IsSliding && _state.IsGrounded;
     public float SlideAge => _state.SlideAge;
     public float SlideImpact => _state.SlideImpact;
     public float SlideJump => _state.SlideJump;
@@ -69,23 +70,27 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
     [SerializeField] private float maxPitch = 89f;
 
     [Header("Slide")]
+    [InspectorName("Slide Start Speed")]
+    [Tooltip("Horizontal speed required to enter a slide, in m/s.")]
     [SerializeField] private float minSlideSpeed = 8f;
+    [Tooltip("Seconds before low speed can end a grounded slide. Release and jumping still cancel immediately.")]
+    [SerializeField, Min(0f)] private float _minimumSlideDuration = 0.25f;
     [Tooltip("Instant speed added along slide direction when slide starts.")]
     [SerializeField] private float slideBoost = 2f;
     [Tooltip("If your current speed is above this, slide gives no extra boost.")]
     [SerializeField] private float slideBoostSpeedThreshold = 16f;
-    [Tooltip("How quickly slide slows down. Much lower than ground friction.")]
-    [SerializeField] private float slideFriction = 1f;
+    [Tooltip("Base slide deceleration in m/s² after the friction delay.")]
+    [SerializeField, Min(0f)] private float slideFriction = 1f;
+    [Tooltip("X: seconds since the friction delay ended. Y: extra deceleration in m/s² added to Slide Friction while sliding on the ground.")]
+    [SerializeField] private AnimationCurve _slideFrictionCurve = AnimationCurve.Linear(0f, 0f, 3f, 24f);
+    [Tooltip("Seconds at the start of each slide without slide friction. Zero applies friction immediately.")]
+    [SerializeField, Min(0f)] private float _slideTimeBeforeFriction = 0.15f;
     [Tooltip("Seconds after releasing a slide to keep slide friction and full horizontal jump speed. Zero disables the grace period.")]
     [SerializeField, Min(0f)] private float _slideReleaseGraceTime = 0.1f;
-    [Tooltip("Maximum duration of a slide in seconds.")]
-    [SerializeField] private float maxSlideTime = 0.8f;
+    [Tooltip("End a grounded slide when horizontal speed falls below this value in m/s.")]
+    [SerializeField, Min(0f)] private float _slideStopSpeed = 1.5f;
     [SerializeField] private float slideBufferTime = 0.1f;
     [SerializeField] private float slideCooldownTime = 0.2f;
-    [SerializeField, Range(0f, 89f)]
-    private float infiniteDownhillMinAngle = 12f;
-    [SerializeField, Range(-1f, 1f)]
-    private float downhillAlignmentDot = 0.2f; // 0.0 = any downhill, 0.5 = must be clearly downhill
     [SerializeField, Range(0f, 5f)]
     private float downhillSlideGravityMultiplier;
 
@@ -378,19 +383,12 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
         // Slide auto-stop conditions (after movement/jump)
         if (_state.IsSliding)
         {
-            bool infiniteDownhill = IsInfiniteDownhillSlide(velocity);
-
-            _state.SlideTimer -= Time.fixedDeltaTime;
-
-            Vector3 horiz = Vector3.ProjectOnPlane(velocity, Vector3.up);
-            float speed = horiz.magnitude;
-
-            bool timeUp = !infiniteDownhill && _state.SlideTimer <= 0f;
             bool releasedKey = !_state.SlideHeld;
-            bool leftGround = !_state.IsGrounded;
-            bool speedTooLow = speed < minSlideSpeed * 0.5f;
+            float horizontalSpeedSquared = velocity.x * velocity.x + velocity.z * velocity.z;
+            bool speedTooLow = _state.IsGrounded && _state.SlideAge >= _minimumSlideDuration
+                && horizontalSpeedSquared < _slideStopSpeed * _slideStopSpeed;
 
-            if (timeUp || releasedKey || leftGround || speedTooLow)
+            if (releasedKey || speedTooLow)
             {
                 if (releasedKey && _state.IsGrounded)
                     _state.SlideReleaseTimer = _slideReleaseGraceTime;
@@ -632,7 +630,7 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
         Vector3 localPos = cameraRoot.localPosition;
         float currentY = localPos.y;
         float targetY = _state.TargetCamLocalY;
-        if (Sliding)
+        if (SlidingOnGround)
         {
             float dip = Mathf.Sin(Mathf.PI * Mathf.Clamp01(SlideAge / 0.24f));
             float vibration = Mathf.InverseLerp(5f, 30f, Velocity.magnitude) * Mathf.Sin(Time.time * 74f);
