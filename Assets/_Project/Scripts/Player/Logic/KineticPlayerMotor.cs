@@ -13,6 +13,13 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
     public static KineticPlayerMotor Instance { get; private set; }
     public Vector3 Velocity => _rb != null ? _rb.linearVelocity : Vector3.zero;
     public event System.Action OnMovement;
+    public bool Sliding => _state.IsSliding && _state.IsGrounded;
+    public float SlideAge => _state.SlideAge;
+    public float SlideImpact => _state.SlideImpact;
+    public float SlideJump => _state.SlideJump;
+    public float SlideSteer => _state.MoveInput.x;
+    public Vector3 FloorNormal => _state.GroundNormal;
+    public Collider Floor => _state.Floor;
 
     [Header("References")]
     [SerializeField] private Transform cameraRoot; // assign PlayerCameraRoot in inspector
@@ -264,9 +271,11 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
 
     private void CheckGround()
     {
+        _state.Floor = null;
         Vector3 origin = transform.position + Vector3.up * 1f;
         if (Physics.SphereCast(origin, groundCheckRadius, Vector3.down, out RaycastHit hit, groundCheckDistance, groundLayers, QueryTriggerInteraction.Ignore))
         {
+            _state.Floor = hit.collider;
             _state.GroundNormal = hit.normal;
             _state.IsGrounded = IsWalkable(_state.GroundNormal);
             _isOnSteepSlope = !_state.IsGrounded;
@@ -299,6 +308,9 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
     {
         Vector3 velocity = _rb.linearVelocity;
 
+        if (_state.IsSliding)
+            _state.SlideAge += Time.fixedDeltaTime;
+        _state.SlideJump = Mathf.MoveTowards(_state.SlideJump, 0f, Time.fixedDeltaTime / 0.18f);
         UpdateSlideCooldownTimer();
 
         UpdateCoyoteTimer(velocity);
@@ -348,6 +360,7 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
 
             if (canJumpFromGround || canJumpFromCoyote)
             {
+                if (_state.IsSliding || inSlideGrace) _state.SlideJump = 1f;
                 Jump(ref velocity, _state.IsSliding || inSlideGrace);
                 _state.SlideReleaseTimer = 0f;
                 OnMovement?.Invoke();
@@ -619,6 +632,12 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
         Vector3 localPos = cameraRoot.localPosition;
         float currentY = localPos.y;
         float targetY = _state.TargetCamLocalY;
+        if (Sliding)
+        {
+            float dip = Mathf.Sin(Mathf.PI * Mathf.Clamp01(SlideAge / 0.24f));
+            float vibration = Mathf.InverseLerp(5f, 30f, Velocity.magnitude) * Mathf.Sin(Time.time * 74f);
+            targetY -= (0.04f + SlideImpact * 0.04f) * dip + vibration * 0.004f;
+        }
 
         if (Mathf.Approximately(currentY, targetY))
             return;

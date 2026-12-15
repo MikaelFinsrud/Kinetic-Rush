@@ -23,6 +23,10 @@ public partial class KineticPlayerMotor
         // State
         public bool IsCrouching;
         public bool IsSliding;
+        public float SlideAge;
+        public float SlideImpact;
+        public float SlideJump;
+        public Collider Floor;
         public Vector3 SlideDirection;
 
         // input state

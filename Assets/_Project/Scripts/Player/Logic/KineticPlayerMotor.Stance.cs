@@ -167,6 +167,9 @@ public partial class KineticPlayerMotor
         if (_state.IsSliding) return;
 
         _state.IsSliding = true;
+        _state.SlideAge = 0f;
+        _state.SlideJump = 0f;
+        _state.SlideImpact = Mathf.InverseLerp(4f, 18f, -velocity.y);
         _state.SlideReleaseTimer = 0f;
         _state.SlideTimer = maxSlideTime;
 

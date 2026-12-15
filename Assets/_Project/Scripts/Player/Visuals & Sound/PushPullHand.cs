@@ -17,6 +17,7 @@ internal sealed class PushPullHand
     private Animator _animator;
     private int _layer;
     private PushPullSparks _sparks;
+    internal bool Available => !_hidden && !_playing;
     private bool _playing;
     private bool _pull;
     private bool _hidden;
