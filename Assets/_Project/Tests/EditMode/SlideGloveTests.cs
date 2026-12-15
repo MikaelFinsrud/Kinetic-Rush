@@ -7,6 +7,29 @@ using UnityEngine;
 public sealed class SlideGloveTests
 {
     [Test]
+    public void LevelRigDrawsGlovesOnceAfterClearingWorldDepth()
+    {
+        var rig = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/LevelRig.prefab");
+        var main = rig.transform.Find("Main Camera").GetComponent<Camera>();
+        var hands = main.transform.Find("Hands Camera").GetComponent<Camera>();
+        var mesh = main.GetComponentInChildren<SkinnedMeshRenderer>();
+        int layer = LayerMask.NameToLayer("FirstPerson");
+        Assert.That(layer, Is.GreaterThanOrEqualTo(0));
+        Assert.That(mesh.gameObject.layer, Is.EqualTo(layer));
+        Assert.That(main.cullingMask & (1 << layer), Is.Zero);
+        Assert.That(hands.cullingMask, Is.EqualTo(1 << layer));
+        Assert.That(hands.nearClipPlane, Is.LessThan(0.03f));
+        Assert.That(hands.fieldOfView, Is.EqualTo(65f));
+        var data = new SerializedObject(hands.GetComponent("UniversalAdditionalCameraData"));
+        Assert.That(data.FindProperty("m_CameraType").intValue, Is.EqualTo(1));
+        Assert.That(data.FindProperty("m_ClearDepth").boolValue, Is.True);
+        var baseData = new SerializedObject(main.GetComponent("UniversalAdditionalCameraData"));
+        var stack = baseData.FindProperty("m_Cameras");
+        Assert.That(stack.GetArrayElementAtIndex(0).objectReferenceValue, Is.Not.Null);
+        Assert.That(stack.GetArrayElementAtIndex(stack.arraySize - 1).objectReferenceValue, Is.EqualTo(hands));
+    }
+
+    [Test]
     public void DragStaysInFrameAndYieldsToEitherGesture()
     {
         const string path = "Assets/_Project/Prefabs/Camera/Main Camera.prefab";

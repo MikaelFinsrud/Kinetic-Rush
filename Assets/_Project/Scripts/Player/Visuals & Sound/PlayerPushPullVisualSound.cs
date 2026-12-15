@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class PlayerPushPullVisualSound : MonoBehaviour
 {
+    internal static int HandLayer => LayerMask.NameToLayer("FirstPerson");
+
     [SerializeField] private PlayerPushPull playerPushPull;
     [SerializeField] private AudioSource pushAudioSource;
     [SerializeField] private AudioSource pullAudioSource;

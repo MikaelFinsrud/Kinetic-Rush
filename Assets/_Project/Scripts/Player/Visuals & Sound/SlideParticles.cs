@@ -6,7 +6,7 @@ internal sealed class SlideParticles
     private static readonly int s_metalLayer = LayerMask.NameToLayer("PushPullGround");
     private readonly SlideParticleSettings _settings;
     private readonly SlideColors _colors;
-    private readonly ParticleSystem _dust, _debris;
+    private readonly ParticleSystem _dust, _debris, _handDust, _handSparks;
     private readonly System.Random _random = new System.Random();
     private Collider _floor;
     private Kind _surface;
@@ -19,12 +19,15 @@ internal sealed class SlideParticles
         _gravity = settings.Gravity;
         _dust = CreateParticles(view, "Slide dust", dust);
         _debris = CreateParticles(view, "Slide flecks", sparks);
+        int layer = PlayerPushPullVisualSound.HandLayer;
+        _handDust = CreateParticles(view, "Glove dust", dust, layer);
+        _handSparks = CreateParticles(view, "Glove sparks", sparks, layer);
     }
 
-    private ParticleSystem CreateParticles(Transform parent, string name, Material material)
+    private ParticleSystem CreateParticles(Transform parent, string name, Material material, int layer = 0)
     {
         if (!material) return null;
-        var root = new GameObject(name);
+        var root = new GameObject(name) { layer = layer };
         root.transform.SetParent(parent, false);
         var particles = root.AddComponent<ParticleSystem>();
         particles.Stop();
@@ -49,6 +52,8 @@ internal sealed class SlideParticles
     {
         _dust?.Clear();
         _debris?.Clear();
+        _handDust?.Clear();
+        _handSparks?.Clear();
         _floor = null;
         _bodyCount = _fingerCount = 0f;
     }
@@ -60,6 +65,8 @@ internal sealed class SlideParticles
             _gravity = _settings.Gravity;
             SetGravity(_dust, _gravity);
             SetGravity(_debris, _gravity);
+            SetGravity(_handDust, _gravity);
+            SetGravity(_handSparks, _gravity);
         }
         if (_floor != motor.Floor)
         {
@@ -122,7 +129,10 @@ internal sealed class SlideParticles
     private void Emit(Vector3 origin, Vector3 normal, Vector3 side, Vector3 drift,
         SlideParticleSettings.Spray spray, SlideParticleSettings.Ground ground, bool fine)
     {
-        var particles = fine && _surface == Kind.Metal ? _debris : _dust;
+        bool sparks = fine && _surface == Kind.Metal;
+        var particles = spray == _settings.Hand
+            ? (sparks ? _handSparks : _handDust)
+            : (sparks ? _debris : _dust);
         if (!particles) return;
         float width = (fine ? spray.FleckSize : _settings.DustSize) * ground.Size * _settings.SizeFactor(Random01());
         var particle = new ParticleSystem.EmitParams

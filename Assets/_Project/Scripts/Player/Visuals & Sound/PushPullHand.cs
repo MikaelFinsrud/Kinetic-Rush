@@ -30,7 +30,7 @@ internal sealed class PushPullHand
         _animator = animator;
         _layer = animator.GetLayerIndex(side);
         if (material != null)
-            _sparks = new PushPullSparks(parent, side + " Hand Sparks", material);
+            _sparks = new PushPullSparks(parent, side + " Hand Sparks", material, PlayerPushPullVisualSound.HandLayer);
 
         UpdateVisibility();
     }

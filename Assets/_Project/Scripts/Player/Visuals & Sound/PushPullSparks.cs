@@ -38,9 +38,9 @@ internal sealed class PushPullSparks
     private float _untilPulse;
     private bool _pull;
 
-    internal PushPullSparks(Transform parent, string name, Material material)
+    internal PushPullSparks(Transform parent, string name, Material material, int layer = 0)
     {
-        var root = new GameObject(name);
+        var root = new GameObject(name) { layer = layer };
         root.transform.SetParent(parent, false);
         _random = new System.Random(root.GetEntityId().GetHashCode());
         _particles = root.AddComponent<ParticleSystem>();
@@ -67,7 +67,7 @@ internal sealed class PushPullSparks
         renderer.receiveShadows = false;
         renderer.maxParticleSize = 1f;
 
-        var shell = new GameObject("Impulse Shockwave");
+        var shell = new GameObject("Impulse Shockwave") { layer = layer };
         shell.transform.SetParent(root.transform, false);
         shell.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
         _shell = shell.AddComponent<MeshRenderer>();
