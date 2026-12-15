@@ -67,7 +67,8 @@ public class PlayerPushPull : MonoBehaviour, IResettable
     internal PushPullTarget CurrentTarget => _currentTarget;
     private LockInput _lockInput;
 
-    private const int k_MaxHits = 32;
+    // Metal targets can return both a physical hit and an aim trigger hit.
+    private const int k_MaxHits = 64;
     private readonly RaycastHit[] _hits = new RaycastHit[k_MaxHits];
     private Vector3 _currentTargetOrigin;
     private Vector3 _acquiredAimDirection;
@@ -238,11 +239,12 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         Ray ray = new Ray(_playerCamera.transform.position, _playerCamera.transform.forward);
 
         int count = Physics.RaycastNonAlloc(
-            ray, _hits, maxRange, interactableMask);
+            ray, _hits, maxRange, interactableMask, QueryTriggerInteraction.Collide);
 
         if (count <= 0) return false;
 
         float bestScore = float.PositiveInfinity;
+        bool hasDirectHit = false;
 
         for (int i = 0; i < count; i++)
         {
@@ -252,7 +254,11 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             PushPullTarget t = col.GetComponentInParent<PushPullTarget>();
             if (!IsTargetInRange(t)) continue;
 
-            Vector3 toCenter = col.bounds.center - ray.origin;
+            // A nearby aim trigger must never steal a direct hit on another target.
+            bool direct = !col.isTrigger || col.transform == t.transform;
+            if (hasDirectHit && !direct) continue;
+
+            Vector3 toCenter = t.ColliderCenter - ray.origin;
             float distanceAlongRay = Vector3.Dot(toCenter, ray.direction);
             if (distanceAlongRay < 0f) continue;
 
@@ -264,8 +270,9 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             }
 
             float score = lateralDist + (distanceAlongRay * 0.01f); // tune the 0.01f
-            if (score < bestScore)
+            if ((direct && !hasDirectHit) || score < bestScore)
             {
+                hasDirectHit = direct;
                 bestScore = score;
                 best = t;
             }

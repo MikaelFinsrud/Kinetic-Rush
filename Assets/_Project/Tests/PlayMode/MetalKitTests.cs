@@ -33,6 +33,17 @@ public sealed class MetalKitTests
                 Assert.That(target.GetComponent(visuals), Is.Not.Null, path);
                 Assert.That(target.gameObject.layer, Is.EqualTo(LayerMask.NameToLayer("PushPullGround")), path);
                 Assert.That(target.GetComponent<Collider>().enabled, Is.True, path);
+                foreach (Component part in prefab.GetComponentsInChildren(targetType, true))
+                {
+                    var child = part.transform.Find("Aim Hitbox");
+                    Assert.That(child, Is.Not.Null, path);
+                    var aim = child.GetComponent<BoxCollider>();
+                    Assert.That(aim.enabled && aim.isTrigger, Is.True, path);
+                    Assert.That(aim.excludeLayers.value, Is.EqualTo(-1), path);
+                    Assert.That(child.gameObject.layer, Is.EqualTo(LayerMask.NameToLayer("PushPullNoGround")), path);
+                    for (int axis = 0; axis < 3; axis++)
+                        Assert.That(aim.size[axis] * Mathf.Abs(child.lossyScale[axis]), Is.GreaterThanOrEqualTo(1.999f), path);
+                }
                 string kind = targetType.GetProperty("Kind").GetValue(target).ToString();
                 if (group == "Fixed")
                 {
@@ -47,6 +58,62 @@ public sealed class MetalKitTests
                 if (group == "Suspended")
                     Assert.That(prefab.GetComponentsInChildren<ConfigurableJoint>().Any(j => j.connectedBody && j.connectedBody.isKinematic), Is.True, path);
             }
+        }
+    }
+
+    [Test]
+    public void NearMissSelectsLooseMetalButRespectsWallsAndDirectHits()
+    {
+        var player = new GameObject("Test player");
+        player.SetActive(false);
+        var actor = new GameObject("Active player body");
+        var pot = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(k_Metal + "Loose/Loose - Pot 03.prefab"));
+        var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        try
+        {
+            var origin = Vector3.up * 500f;
+            player.transform.position = origin;
+            var camera = player.AddComponent<Camera>();
+            actor.transform.position = origin;
+            var body = actor.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            var power = player.AddComponent(GameType("PlayerPushPull"));
+            void Set(string name, object value) => power.GetType()
+                .GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).SetValue(power, value);
+            Set("playerRb", body);
+            Set("_playerCamera", camera);
+            Set("interactableMask", (LayerMask)LayerMask.GetMask("PushPullGround", "PushPullNoGround"));
+            Set("environmentMask", (LayerMask)LayerMask.GetMask("Walls"));
+            Component Aim()
+            {
+                Physics.SyncTransforms();
+                var args = new object[] { null };
+                power.GetType().GetMethod("TryGetBestTarget").Invoke(power, args);
+                return (Component)args[0];
+            }
+
+            pot.transform.position = origin + new Vector3(.8f, 0, 8);
+            block.transform.position = origin + new Vector3(.4f, 0, 4);
+            block.layer = LayerMask.NameToLayer("Walls");
+            Assert.That(Aim(), Is.Null);
+            block.SetActive(false);
+            Assert.That(Aim(), Is.SameAs(pot.GetComponent(GameType("PushPullTarget"))));
+            Assert.That(Physics.Raycast(origin, Vector3.forward, 12f,
+                LayerMask.GetMask("PushPullGround", "PushPullNoGround"), QueryTriggerInteraction.Ignore), Is.False);
+
+            block.transform.position = origin + new Vector3(.95f, 0, 14);
+            block.transform.localScale = Vector3.one * 2;
+            block.layer = LayerMask.NameToLayer("PushPullGround");
+            var direct = block.AddComponent(GameType("PushPullTarget"));
+            block.SetActive(true);
+            Assert.That(Aim(), Is.SameAs(direct));
+        }
+        finally
+        {
+            Object.DestroyImmediate(block);
+            Object.DestroyImmediate(pot);
+            Object.DestroyImmediate(actor);
+            Object.DestroyImmediate(player);
         }
     }
 

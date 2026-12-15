@@ -429,6 +429,68 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5988856139727571454, guid: cb550096bd45ab948865b646604959ba, type: 3}
   m_PrefabInstance: {fileID: 50936457}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &51884893
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2118600161}
+    m_Modifications:
+    - target: {fileID: 3974082820883554708, guid: 71f3b51f035aff64d986fb3763c1bc6f, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3974082820883554708, guid: 71f3b51f035aff64d986fb3763c1bc6f, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3974082820883554708, guid: 71f3b51f035aff64d986fb3763c1bc6f, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3974082820883554708, guid: 71f3b51f035aff64d986fb3763c1bc6f, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3974082820883554708, guid: 71f3b51f035aff64d986fb3763c1bc6f, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3974082820883554708, guid: 71f3b51f035aff64d986fb3763c1bc6f, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3974082820883554708, guid: 71f3b51f035aff64d986fb3763c1bc6f, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3974082820883554708, guid: 71f3b51f035aff64d986fb3763c1bc6f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3974082820883554708, guid: 71f3b51f035aff64d986fb3763c1bc6f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3974082820883554708, guid: 71f3b51f035aff64d986fb3763c1bc6f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4642758787555434028, guid: 71f3b51f035aff64d986fb3763c1bc6f, type: 3}
+      propertyPath: m_Name
+      value: Gridbox Test Arena
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 71f3b51f035aff64d986fb3763c1bc6f, type: 3}
+--- !u!4 &51884894 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3974082820883554708, guid: 71f3b51f035aff64d986fb3763c1bc6f, type: 3}
+  m_PrefabInstance: {fileID: 51884893}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &61048275
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -604,6 +666,10 @@ PrefabInstance:
     - target: {fileID: 5671900545967321689, guid: 7acbc812e1c21424f9bab1c28fdd95a4, type: 3}
       propertyPath: m_Name
       value: Prefab_Tree_Castle_Broadleaf_New_02 (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 5671900545967321689, guid: 7acbc812e1c21424f9bab1c28fdd95a4, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -1501,6 +1567,10 @@ PrefabInstance:
     - target: {fileID: 5671900545967321689, guid: 7acbc812e1c21424f9bab1c28fdd95a4, type: 3}
       propertyPath: m_Name
       value: Prefab_Tree_Castle_Broadleaf_New_02 (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 5671900545967321689, guid: 7acbc812e1c21424f9bab1c28fdd95a4, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -2665,6 +2735,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Prefab_Tree_Castle_Broadleaf_New_02
       objectReference: {fileID: 0}
+    - target: {fileID: 5671900545967321689, guid: 7acbc812e1c21424f9bab1c28fdd95a4, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -3052,7 +3126,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1199070550
 Transform:
   m_ObjectHideFlags: 0
@@ -3330,6 +3404,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Suspended - Bell
       objectReference: {fileID: 0}
+    - target: {fileID: 5718002720823354701, guid: 6fc21d712f954cb449f829ed5cb8d9b3, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 6923017488960547455, guid: 6fc21d712f954cb449f829ed5cb8d9b3, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -3527,6 +3605,10 @@ PrefabInstance:
     - target: {fileID: 1565557057796764239, guid: dc8b1e08cb606f04a979ef9eec9815f1, type: 3}
       propertyPath: m_Name
       value: Fixed - BellLargeGrp
+      objectReference: {fileID: 0}
+    - target: {fileID: 1565557057796764239, guid: dc8b1e08cb606f04a979ef9eec9815f1, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3401417460845421895, guid: dc8b1e08cb606f04a979ef9eec9815f1, type: 3}
       propertyPath: m_LocalPosition.x
@@ -4909,6 +4991,7 @@ Transform:
   - {fileID: 1199070550}
   - {fileID: 2106448449}
   - {fileID: 1753596508}
+  - {fileID: 51884894}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &2119950039 stripped
@@ -4967,6 +5050,10 @@ PrefabInstance:
     - target: {fileID: 6232264925780932502, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6257852146204067284, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
+      propertyPath: jumpHeight
+      value: 2
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
