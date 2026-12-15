@@ -117,6 +117,52 @@ public sealed class MetalKitTests
         }
     }
 
+    [Test]
+    public void ForceDirectionFollowsOffsetAimBoxUnlessLocalPointIsEnabled()
+    {
+        var pot = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(k_Metal + "Loose/Loose - Pot 03.prefab"));
+        var player = new GameObject("Test player");
+        player.SetActive(false);
+        var actor = new GameObject("Player body");
+        try
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var body = actor.AddComponent<Rigidbody>();
+            var power = player.AddComponent(GameType("PlayerPushPull"));
+            power.GetType().GetField("playerRb", flags).SetValue(power, body);
+            var target = pot.GetComponent(GameType("PushPullTarget"));
+            var box = pot.transform.Find("Aim Hitbox").GetComponent<BoxCollider>();
+            box.center = Vector3.up * .75f;
+            pot.transform.position = Vector3.forward * 6f;
+            void Check(Vector3 expected)
+            {
+                Physics.SyncTransforms();
+                var direction = (Vector3)power.GetType().GetMethod("CalculateTargetDir", flags)
+                    .Invoke(power, new object[] { target });
+                var rendered = (Vector3)target.GetType().GetProperty("RenderedAimPoint", flags).GetValue(target);
+                Assert.That((direction - (expected - body.worldCenterOfMass).normalized).sqrMagnitude, Is.LessThan(1e-8f));
+                Assert.That((rendered - expected).sqrMagnitude, Is.LessThan(1e-8f));
+            }
+
+            Check(box.transform.TransformPoint(box.center));
+            var local = new Vector3(.4f, -.2f, .3f);
+            target.GetType().GetField("_localAimPoint", flags).SetValue(target, local);
+            var toggle = target.GetType().GetField("_overrideAimPoint", flags);
+            toggle.SetValue(target, true);
+            Check(pot.transform.TransformPoint(local));
+            pot.transform.SetPositionAndRotation(Vector3.left * 5f, Quaternion.Euler(0, 90, 0));
+            Check(pot.transform.TransformPoint(local));
+            toggle.SetValue(target, false);
+            Check(box.transform.TransformPoint(box.center));
+        }
+        finally
+        {
+            Object.DestroyImmediate(actor);
+            Object.DestroyImmediate(player);
+            Object.DestroyImmediate(pot);
+        }
+    }
+
     [UnityTest]
     public IEnumerator SuspendedTargetSwingsFromItsPlacedPivotAndResets()
     {
