@@ -52,6 +52,12 @@ public sealed class SpeedFOVController : MonoBehaviour
     [Range(0f, 1f)]
     [SerializeField] private float _maxMotionBlur = 0.35f;
 
+    [Header("Slide")]
+    [SerializeField] private float _slideRoll = 4f;
+    [SerializeField] private float _slideFov = 5f;
+    private KineticPlayerMotor _motor;
+    private float _slideWeight;
+    private float _baseDutch;
     private float _currentFov;
     private float _fovVelocity;
     private bool _isActive;
@@ -81,6 +87,7 @@ public sealed class SpeedFOVController : MonoBehaviour
         if (baseFov <= 0f)
             baseFov = targetCamera.Lens.FieldOfView;
 
+        _baseDutch = targetCamera.Lens.Dutch;
         _currentFov = targetCamera.Lens.FieldOfView;
     }
 
@@ -90,6 +97,8 @@ public sealed class SpeedFOVController : MonoBehaviour
         {
             rigidbodySource = PlayerPushPull.Instance.GetComponentInParent<Rigidbody>();
         }
+
+        if (rigidbodySource != null) rigidbodySource.TryGetComponent(out _motor);
 
         if (!TryGetComponent(out UniversalAdditionalCameraData cameraData)
             || !cameraData.renderPostProcessing
@@ -114,6 +123,12 @@ public sealed class SpeedFOVController : MonoBehaviour
 
     private void OnDisable()
     {
+        if (targetCamera != null && _slideWeight > 0f)
+        {
+            targetCamera.Lens.Dutch = _baseDutch;
+            targetCamera.Lens.FieldOfView = _currentFov;
+            _slideWeight = 0f;
+        }
         if (_motionBlur != null)
             _motionBlur.intensity.value = 0f;
     }
@@ -162,7 +177,11 @@ public sealed class SpeedFOVController : MonoBehaviour
             ? targetFov
             : Mathf.SmoothDamp(_currentFov, targetFov, ref _fovVelocity, smoothTime);
 
-        targetCamera.Lens.FieldOfView = _currentFov;
+        bool sliding = _motor != null && _motor.Sliding;
+        _slideWeight = Mathf.MoveTowards(_slideWeight, sliding ? 1f : 0f, Time.deltaTime / (sliding ? 0.12f : 0.2f));
+        float blend = Mathf.SmoothStep(0f, 1f, _slideWeight);
+        targetCamera.Lens.Dutch = _baseDutch + _slideRoll * blend;
+        targetCamera.Lens.FieldOfView = _currentFov + _slideFov * blend;
     }
 
 }

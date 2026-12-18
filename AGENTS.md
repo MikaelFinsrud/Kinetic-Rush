@@ -27,6 +27,12 @@ Group custom combinations from any pack under `Assemblies/` by use. Choose `Buil
 
 Do not recreate the Sky Ruins prefab folder. The existing `Art/Environment/Castle/`, `Woodlands/` and `Sky Ruins/` folders store art dependencies separately. Keep `LEVEL_KIT.md` and the Level Kit browser filters aligned with prefab folder changes.
 
+## Metal push/pull aiming
+
+For each metal `PushPullTarget`, including each movable chain link, keep its original collider and add a direct child named `Aim Hitbox` at local identity on `PushPullNoGround`. Add a trigger BoxCollider with Exclude Layers set to Everything so it participates only in queries. Center it on the original collider and extend its bounds by at least 0.5 m per side, with a minimum world size of 2 m on each axis at prefab scale. Keep the trigger on the moving target, clear of the suspension pivot. Leave the Rigidbody and targeting components on the original target.
+
+Use trigger-inclusive aiming and prefer direct hits over expanded hitboxes. Use `PushPullTarget.AimPoint` for direction, range and visibility. It defaults to the aim-box center. For an intentional offset, enable Override Aim Point and set Local Aim Point relative to the target pivot. Keep the hitbox and physics geometry unchanged. Verify near misses, occlusion, offsets and unchanged physical collision with `MetalKitTests`.
+
 # Asset sourcing
 
 Never use generative AI to create or edit game assets or promotional content, including placeholders. Use only human-made assets created by the developer or obtained from licensed sources. Check downloaded assets for AI use and licensing before adopting them. If provenance is unclear, flag it and leave the asset out.

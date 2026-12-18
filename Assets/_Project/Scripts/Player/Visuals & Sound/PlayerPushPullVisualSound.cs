@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class PlayerPushPullVisualSound : MonoBehaviour
 {
+    internal static int HandLayer => LayerMask.NameToLayer("FirstPerson");
+
     [SerializeField] private PlayerPushPull playerPushPull;
     [SerializeField] private AudioSource pushAudioSource;
     [SerializeField] private AudioSource pullAudioSource;
@@ -24,6 +26,17 @@ public class PlayerPushPullVisualSound : MonoBehaviour
     [SerializeField, Range(0.1f, 0.6f)] private float _shockwaveDuration = 0.34f;
     [SerializeField] private ContinuousSparkSettings _continuousForce = new ContinuousSparkSettings();
 
+    [Header("Slide")]
+    [SerializeField] private Material _slideDust;
+    [SerializeField, Tooltip("Particle tints by ground type. Alpha scales the existing particle opacity.")]
+    private SlideColors _slideColors = new SlideColors();
+    [SerializeField] private SlideParticleSettings _slideParticles = new SlideParticleSettings();
+    [SerializeField] private AudioClip _slideEntry;
+    [SerializeField] private AudioClip _slideLoop;
+    [SerializeField] private AudioClip _slideExit;
+
+    private SlideFeedback _slide;
+    private KineticPlayerMotor _motor;
     private bool _pull;
     private PushPullSparks _targetSparks;
     private PushPullTarget _target;
@@ -32,6 +45,9 @@ public class PlayerPushPullVisualSound : MonoBehaviour
 
     private void Awake()
     {
+        if (playerPushPull) playerPushPull.TryGetComponent(out _motor);
+        _slide = new SlideFeedback(handAnimator.transform, _slideDust, _sparkMaterial, _slideColors,
+            _slideParticles, _slideEntry, _slideLoop, _slideExit);
         _leftHand.Initialize(handAnimator, "Left", transform, _sparkMaterial);
         _rightHand.Initialize(handAnimator, "Right", transform, _sparkMaterial);
         if (_sparkMaterial != null)
@@ -51,6 +67,7 @@ public class PlayerPushPullVisualSound : MonoBehaviour
 
     private void OnDisable()
     {
+        _slide?.Reset();
         _leftHand.Reset();
         _rightHand.Reset();
         ClearSparks();
@@ -67,6 +84,7 @@ public class PlayerPushPullVisualSound : MonoBehaviour
     {
         _leftHand.UpdatePose(_sustaining, _pull);
         _rightHand.UpdatePose(_sustaining, _pull);
+        _slide.Tick(_motor, _leftHand.Available, _rightHand.Available);
         if (!_sustaining && _target == null && _fadeUntil == 0f)
             return;
 

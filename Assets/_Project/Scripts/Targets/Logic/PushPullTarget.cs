@@ -21,9 +21,16 @@ public class PushPullTarget : MonoBehaviour, IResettable
     [SerializeField] private float pullForceMultiplier = 1f;
     public float PullForceMultiplier { get { return pullForceMultiplier; } }
 
+    [Header("Push/Pull Aim Point")]
+    [Tooltip("Use a local point instead of the Aim Hitbox center. The hitbox still controls selection.")]
+    [SerializeField] private bool _overrideAimPoint;
+    [Tooltip("Position relative to this target's pivot, in its local axes. Select the target to preview it.")]
+    [SerializeField] private Vector3 _localAimPoint;
+
     private float _nextPushImpulseTime;
     private float _nextPullImpulseTime;
     private Collider _targetCollider;
+    private BoxCollider _aimHitbox;
     private MeshRenderer _targetRenderer;
     private Coin _coin;
 
@@ -39,10 +46,25 @@ public class PushPullTarget : MonoBehaviour, IResettable
 
     public Rigidbody Body { get; private set; }
     public Vector3 ColliderCenter => _targetCollider != null ? _targetCollider.bounds.center : transform.position;
+    public Vector3 WorldCenterOfMass => Body != null ? Body.worldCenterOfMass : ColliderCenter;
+
+    // TransformPoint follows the physics pose in FixedUpdate and the interpolated pose during rendering.
+    public Vector3 AimPoint
+    {
+        get
+        {
+            if (_overrideAimPoint)
+                return transform.TransformPoint(_localAimPoint);
+
+            return _aimHitbox != null ? _aimHitbox.transform.TransformPoint(_aimHitbox.center) : ColliderCenter;
+        }
+    }
+
+    internal Vector3 RenderedAimPoint => _overrideAimPoint || _aimHitbox != null ? AimPoint : RenderedCenterOfMass;
 
     internal Vector3 GetSparkPosition(Vector3 eye)
     {
-        Vector3 center = ColliderCenter;
+        Vector3 center = RenderedAimPoint;
         Vector3 direction = center - eye;
         // The acquisition trigger extends well beyond the metal. Intersect in
         // local space so rotated plates use their thin face and rendered pose.
@@ -60,7 +82,7 @@ public class PushPullTarget : MonoBehaviour, IResettable
         }
 
         if (_targetCollider == null || !_targetCollider.Raycast(new Ray(eye, direction), out RaycastHit hit, direction.magnitude))
-            return RenderedCenterOfMass;
+            return center;
 
         // Match the interpolated rigidbody pose and lift the flare clear of the face.
         Vector3 point = hit.point - direction.normalized * 0.04f;
@@ -69,7 +91,6 @@ public class PushPullTarget : MonoBehaviour, IResettable
 
         return Body.transform.position + Body.transform.rotation * (Quaternion.Inverse(Body.rotation) * (point - Body.position));
     }
-    public Vector3 WorldCenterOfMass => Body != null ? Body.worldCenterOfMass : ColliderCenter;
 
     internal Vector3 RenderedCenterOfMass
     {
@@ -140,6 +161,7 @@ public class PushPullTarget : MonoBehaviour, IResettable
     {
         Body = GetComponentInParent<Rigidbody>();
         _targetCollider = GetComponentInChildren<Collider>();
+        CacheAimHitbox();
         TryGetComponent(out _targetRenderer);
         if (kind == TargetKind.Coin)
             TryGetComponent(out _coin);
@@ -173,11 +195,20 @@ public class PushPullTarget : MonoBehaviour, IResettable
         }
     }
 
+    private void CacheAimHitbox()
+    {
+        Transform aim = transform.Find("Aim Hitbox");
+        if (aim != null)
+            aim.TryGetComponent(out _aimHitbox);
+    }
+
 #if UNITY_EDITOR
     private void OnDrawGizmosSelected()
     {
+        if (!Application.isPlaying)
+            CacheAimHitbox();
         Gizmos.color = IsAnchored ? Color.red : Color.cyan;
-        Gizmos.DrawWireSphere(transform.position, 0.25f);
+        Gizmos.DrawWireSphere(AimPoint, 0.25f);
     }
 #endif
 

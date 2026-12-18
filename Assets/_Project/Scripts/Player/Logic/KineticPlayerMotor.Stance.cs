@@ -41,33 +41,18 @@ public partial class KineticPlayerMotor
         }
     }
 
-    private bool IsInfiniteDownhillSlide(Vector3 velocity)
-    {
-        if (!_state.IsGrounded || !_state.IsSliding) return false;
-
-        // slope angle in degrees
-        float upDot = Mathf.Clamp(Vector3.Dot(_state.GroundNormal, Vector3.up), -1f, 1f);
-        float slopeAngle = Mathf.Acos(upDot) * Mathf.Rad2Deg;
-        if (slopeAngle < infiniteDownhillMinAngle) return false;
-
-        // downhill direction along the surface (gravity projected onto the surface)
-        Vector3 downhill = Vector3.ProjectOnPlane(Vector3.down, _state.GroundNormal);
-        float downhillMag = downhill.magnitude;
-        if (downhillMag < 0.0001f) return false;
-        downhill /= downhillMag;
-
-        // are we actually moving downhill along the surface?
-        Vector3 alongSurfaceVel = Vector3.ProjectOnPlane(velocity, _state.GroundNormal);
-        float speed = alongSurfaceVel.magnitude;
-        if (speed < 0.1f) return false;
-
-        Vector3 dir = alongSurfaceVel / speed;
-        return Vector3.Dot(dir, downhill) > downhillAlignmentDot;
-    }
-
     private float SlideSpeedAfterFriction(float speed)
     {
-        return Mathf.Max(speed - slideFriction * Time.fixedDeltaTime, 0f);
+        float friction = slideFriction;
+        if (_state.IsSliding)
+        {
+            float elapsed = _state.SlideAge - _slideTimeBeforeFriction;
+            if (elapsed < 0f) return speed;
+
+            friction += Mathf.Max(0f, _slideFrictionCurve.Evaluate(elapsed));
+        }
+
+        return Mathf.Max(speed - friction * Time.fixedDeltaTime, 0f);
     }
 
     private void SlideMove(ref Vector3 velocity)
@@ -167,8 +152,10 @@ public partial class KineticPlayerMotor
         if (_state.IsSliding) return;
 
         _state.IsSliding = true;
+        _state.SlideAge = 0f;
+        _state.SlideJump = 0f;
+        _state.SlideImpact = Mathf.InverseLerp(4f, 18f, -velocity.y);
         _state.SlideReleaseTimer = 0f;
-        _state.SlideTimer = maxSlideTime;
 
         //Adjust capsule height
         if (!_state.IsCrouching)
@@ -193,16 +180,9 @@ public partial class KineticPlayerMotor
                 : transform.forward;
         }
 
-        // Decide target speed
         float targetSpeed = speed;
-
-        // Only give a boost if we are below the threshold
         if (speed < slideBoostSpeedThreshold)
-        {
-            targetSpeed = Mathf.Max(speed + slideBoost, minSlideSpeed);
-            targetSpeed = Mathf.Min(targetSpeed, slideBoostSpeedThreshold);
-        }
-        // else: already fast enough, keep current speed (no extra boost)
+            targetSpeed = Mathf.Min(Mathf.Max(speed + slideBoost, minSlideSpeed), slideBoostSpeedThreshold);
 
         Vector3 newHorizontal = _state.SlideDirection * targetSpeed;
         velocity = new Vector3(newHorizontal.x, velocity.y, newHorizontal.z);
@@ -212,7 +192,6 @@ public partial class KineticPlayerMotor
     {
         _state.IsSliding = false;
         _state.SlideCooldownTimer = slideCooldownTime;
-        _state.SlideTimer = 0f;
 
         TryStandUp();
     }

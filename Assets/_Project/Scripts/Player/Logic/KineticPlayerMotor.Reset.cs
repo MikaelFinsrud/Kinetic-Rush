@@ -9,7 +9,6 @@ public partial class KineticPlayerMotor
     {
         public KineticRush.Physics.PushPullGravity PowerGravity;
         public float CoyoteTimer;
-        public float SlideTimer;
         public float SlideBufferTimer;
         public float SlideReleaseTimer;
         public float SlideCooldownTimer;
@@ -23,6 +22,10 @@ public partial class KineticPlayerMotor
         // State
         public bool IsCrouching;
         public bool IsSliding;
+        public float SlideAge;
+        public float SlideImpact;
+        public float SlideJump;
+        public Collider Floor;
         public Vector3 SlideDirection;
 
         // input state

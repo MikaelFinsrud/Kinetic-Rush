@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Serialization;
@@ -67,9 +67,9 @@ public class PlayerPushPull : MonoBehaviour, IResettable
     internal PushPullTarget CurrentTarget => _currentTarget;
     private LockInput _lockInput;
 
-    private const int k_MaxHits = 32;
+    // Metal targets can return both a physical hit and an aim trigger hit.
+    private const int k_MaxHits = 64;
     private readonly RaycastHit[] _hits = new RaycastHit[k_MaxHits];
-    private Vector3 _currentTargetOrigin;
     private Vector3 _acquiredAimDirection;
 
 
@@ -136,17 +136,15 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             _pushHeld = _pullHeld = false;
             Coin coin = _coinShooter.SpawnCoin();
             ChangeTarget(coin.PushTarget);
-            _currentTargetOrigin = _currentTarget.ColliderCenter;
             _acquiredAimDirection = _playerCamera != null ? _playerCamera.transform.forward : coin.transform.forward;
-            PushImpulse(CalculateTargetDir(_currentTargetOrigin));
+            PushImpulse(CalculateTargetDir(_currentTarget));
             _lockInput = LockInput.Coin;
         }
         else if (_lockInput == LockInput.Coin && _coinShooter != null && _coinShooter.ShotHeld
             && !_pushPressedThisFrame && !_pullPressedThisFrame && IsTargetInRange(_currentTarget))
         {
             // Keep E bound to this coin only, even when the crosshair moves.
-            _currentTargetOrigin = _currentTarget.ColliderCenter;
-            ApplyContinuousForce(CalculateTargetDir(_currentTargetOrigin), isPull: false);
+            ApplyContinuousForce(CalculateTargetDir(_currentTarget), isPull: false);
         }
         else
         {
@@ -179,7 +177,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
         // Cinemachine has applied the camera pose for this frame by the time rendering begins.
         Color color = _isPushing ? Color.red : _isPulling ? Color.blue : Color.white;
-        _aimLine.Show(camera, _currentTarget.RenderedCenterOfMass, color);
+        _aimLine.Show(camera, _currentTarget.RenderedAimPoint, color);
     }
 
     private void OnDisable()
@@ -238,11 +236,12 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         Ray ray = new Ray(_playerCamera.transform.position, _playerCamera.transform.forward);
 
         int count = Physics.RaycastNonAlloc(
-            ray, _hits, maxRange, interactableMask);
+            ray, _hits, maxRange, interactableMask, QueryTriggerInteraction.Collide);
 
         if (count <= 0) return false;
 
         float bestScore = float.PositiveInfinity;
+        bool hasDirectHit = false;
 
         for (int i = 0; i < count; i++)
         {
@@ -252,20 +251,25 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             PushPullTarget t = col.GetComponentInParent<PushPullTarget>();
             if (!IsTargetInRange(t)) continue;
 
-            Vector3 toCenter = col.bounds.center - ray.origin;
+            // A nearby aim trigger must never steal a direct hit on another target.
+            bool direct = !col.isTrigger || col.transform == t.transform;
+            if (hasDirectHit && !direct) continue;
+
+            Vector3 toCenter = t.AimPoint - ray.origin;
             float distanceAlongRay = Vector3.Dot(toCenter, ray.direction);
             if (distanceAlongRay < 0f) continue;
 
             float lateralDist = Vector3.Cross(ray.direction, toCenter).magnitude;
-            if (Physics.Raycast(ray.origin, toCenter.normalized, distanceAlongRay,
+            if (Physics.Raycast(ray.origin, toCenter.normalized, toCenter.magnitude,
                     environmentMask, QueryTriggerInteraction.Ignore))
             {
                 continue;
             }
 
             float score = lateralDist + (distanceAlongRay * 0.01f); // tune the 0.01f
-            if (score < bestScore)
+            if ((direct && !hasDirectHit) || score < bestScore)
             {
+                hasDirectHit = direct;
                 bestScore = score;
                 best = t;
             }
@@ -277,7 +281,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
     private bool IsTargetInRange(PushPullTarget target)
     {
         return target != null && target.isActiveAndEnabled && playerRb != null
-            && (target.WorldCenterOfMass - playerRb.worldCenterOfMass).sqrMagnitude <= maxRange * maxRange;
+            && (target.AimPoint - playerRb.worldCenterOfMass).sqrMagnitude <= maxRange * maxRange;
     }
 
     private void UpdateTarget()
@@ -295,9 +299,6 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             if (aimedTarget != null)
                 _acquiredAimDirection = _playerCamera.transform.forward;
         }
-
-        if (_currentTarget != null)
-            _currentTargetOrigin = _currentTarget.ColliderCenter;
     }
 
     private void ChangeTarget(PushPullTarget target)
@@ -328,7 +329,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             return;
 
         // Direction from player to target in world space.
-        Vector3 dir = CalculateTargetDir(_currentTargetOrigin);
+        Vector3 dir = CalculateTargetDir(_currentTarget);
 
         // A successful impulse takes priority over held input for this physics step.
         if (_pushPressedThisFrame && _currentTarget.CanReceivePushImpulse && energy.TrySpendInstant(_bigImpulseCost))
@@ -488,9 +489,9 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         }
     }
 
-    private Vector3 CalculateTargetDir(Vector3 targetOrigin)
+    private Vector3 CalculateTargetDir(PushPullTarget target)
     {
-        return (targetOrigin - playerRb.worldCenterOfMass).normalized;
+        return (target.AimPoint - playerRb.worldCenterOfMass).normalized;
     }
 
     private void AddForcePlayer(Vector3 playerImpulse, ForceMode forceMode, Vector3 redirectDirection = default)
@@ -563,7 +564,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
     public void ImpulseBackToPlayer(PushPullTarget target)
     {
-        Vector3 dir = CalculateTargetDir(target.ColliderCenter);
+        Vector3 dir = CalculateTargetDir(target);
         ApplyForce(target, dir, false, baseImpulseStrength, ForceMode.Impulse, true);
     }
 
@@ -577,7 +578,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             return false;
 
         // Long ray forward: from target towards environment
-        if (!Physics.Raycast(_currentTargetOrigin,
+        if (!Physics.Raycast(target.AimPoint,
                              dir,
                              out RaycastHit envHit,
                              100f,
@@ -640,8 +641,6 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
         // Cached hit target each physics step.
         public PushPullTarget _currentTarget;
-
-        public Vector3 _currentTargetOrigin;
     }
 
     public void CaptureInitialState()
@@ -655,8 +654,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             _pullPressedThisFrame = _pullPressedThisFrame,
             _isPushing = _isPushing,
             _isPulling = _isPulling,
-            _currentTarget = _currentTarget,
-            _currentTargetOrigin = _currentTargetOrigin
+            _currentTarget = _currentTarget
         };
     }
 
@@ -674,7 +672,6 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         _isPushing = _initial._isPushing;
         _isPulling = _initial._isPulling;
         _currentTarget = _initial._currentTarget;
-        _currentTargetOrigin = _initial._currentTargetOrigin;
 
         OnStopPull?.Invoke();
         OnStopPush?.Invoke();
