@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_CVX_Smoke
+  m_Shader: {fileID: 4800000, guid: 8adc472fa13dbe14294e6f1120137e79, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - CVX_EROSION
+  - _VERTEXSMOKE_ON
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 3000
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: 04e0c99b97a5da64e86ec56b0092854e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NoiseTex:
+        m_Texture: {fileID: 2800000, guid: 2a01282e5ddee3f4d8a90dd72b01e088, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Brightness: 0.9
+    - _Cool: 0
+    - _Core: 0
+    - _CoreMix: 0.1
+    - _EdgeMul: 0.5
+    - _EdgeSat: 0
+    - _Erode: 1.1
+    - _Erosion: 1
+    - _Glow: 0
+    - _HeatPower: 1
+    - _Intensity: 0.9
+    - _Opacity: 0.78
+    - _Soft: 0.16
+    - _SoftDistance: 0.5
+    - _Softness: 0.3
+    - _VertexSmoke: 1
+    m_Colors:
+    - _Distort: {r: 0.5, g: 0.5, b: 0.15, a: 0.012}
+    - _SmokeColor: {r: 1, g: 1, b: 1, a: 0.42}
+    - _Steps: {r: 0.36, g: 0.74, b: 0.14, a: 0}
+    - _TintColor: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
