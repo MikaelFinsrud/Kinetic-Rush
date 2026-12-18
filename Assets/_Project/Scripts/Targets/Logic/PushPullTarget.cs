@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 
+[DefaultExecutionOrder(100)]
 public class PushPullTarget : MonoBehaviour, IResettable
 {
     public enum TargetKind
@@ -33,6 +34,30 @@ public class PushPullTarget : MonoBehaviour, IResettable
     private BoxCollider _aimHitbox;
     private MeshRenderer _targetRenderer;
     private Coin _coin;
+    private float _speedSquared;
+    internal CombatItem Item { get; private set; }
+    internal EnemyMotor Motor { get; private set; }
+    internal EnemyCombat Enemy { get; private set; }
+    internal float SpeedSquared => Body ? Mathf.Max(_speedSquared, Body.linearVelocity.sqrMagnitude) : 0;
+
+    private void FixedUpdate()
+    {
+        if (!Body || Body.isKinematic || Body.IsSleeping())
+        {
+            _speedSquared = 0;
+            return;
+        }
+        Vector3 velocity = Body.linearVelocity + Body.GetAccumulatedForce() * (Time.fixedDeltaTime / Body.mass);
+        _speedSquared = velocity.sqrMagnitude;
+        // Layers excluded from player physics still need swept lethal contact on the return trip.
+        if (!_targetCollider || (gameObject.layer != 8 && gameObject.layer != 9) || _speedSquared < .001f) return;
+        Vector3 extent = _targetCollider.bounds.extents;
+        float radius = Mathf.Min(extent.x, Mathf.Min(extent.y, extent.z));
+        if (Physics.SphereCast(ColliderCenter, radius, velocity, out var hit,
+                velocity.magnitude * Time.fixedDeltaTime, 1 << 6 | 1 << 3 | 1 << 11, QueryTriggerInteraction.Ignore)
+            && hit.collider.TryGetComponent(out PlayerCombat player))
+            player.HitByMetal(this, _speedSquared);
+    }
 
     public TargetKind Kind => kind;
     // A suspended body's joint owns its motion, including when it meets a wall.
@@ -53,6 +78,7 @@ public class PushPullTarget : MonoBehaviour, IResettable
     {
         get
         {
+            if (Enemy) return WorldCenterOfMass;
             if (_overrideAimPoint)
                 return transform.TransformPoint(_localAimPoint);
 
@@ -117,6 +143,7 @@ public class PushPullTarget : MonoBehaviour, IResettable
             if (IsAnchored)
                 return float.PositiveInfinity;
 
+            if (Enemy) return (interactionMass > 0 ? interactionMass : Body.mass) + Enemy.ArmorMass;
             if (interactionMass > 0f)
                 return interactionMass;
 
@@ -160,12 +187,20 @@ public class PushPullTarget : MonoBehaviour, IResettable
     private void Awake()
     {
         Body = GetComponentInParent<Rigidbody>();
+        TryGetComponent(out CombatItem item);
+        Item = item;
+        TryGetComponent(out EnemyMotor motor);
+        Motor = motor;
+        TryGetComponent(out EnemyCombat enemy);
+        Enemy = enemy;
         _targetCollider = GetComponentInChildren<Collider>();
         CacheAimHitbox();
         TryGetComponent(out _targetRenderer);
         if (kind == TargetKind.Coin)
             TryGetComponent(out _coin);
         IsAnchored = kind == TargetKind.GenericAlwaysAnchored;
+        // Pooled ammunition can be deactivated before Start and still receive a level reset.
+        if (Item) CaptureInitialState();
     }
 
     private void Start()
@@ -178,7 +213,7 @@ public class PushPullTarget : MonoBehaviour, IResettable
     /// </summary>
     public void SetAnchored(bool value)
     {
-        if (!CanAnchorToSurface) return;
+        if (!CanAnchorToSurface || (Item && Item.Held)) return;
 
         IsAnchored = value;
 

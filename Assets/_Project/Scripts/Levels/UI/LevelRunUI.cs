@@ -148,6 +148,7 @@ public sealed class LevelRunUI : MonoBehaviour
         DeathCause.Laser => "Hit a laser",
         DeathCause.Crusher => "Crushed",
         DeathCause.OutOfBounds => "Went out of bounds",
+        DeathCause.Combat => "Defeated in combat",
         _ => "Entered a hazard"
     };
 }

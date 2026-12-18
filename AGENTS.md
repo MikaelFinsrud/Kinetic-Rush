@@ -1,5 +1,11 @@
 # Project layout
 
+## ScriptableObject naming
+
+End every project-owned ScriptableObject class name with `SO` and match the script filename to the class, for example `EnemyAttackSO` in `EnemyAttackSO.cs`.
+
+## Folders
+
 Keep game-owned content under `Assets/_Project/`. Keep vendor distributions, Unity template files and package-managed files in their original locations. Use Unity's AssetDatabase for moves, renames and copies. Preserve existing GUIDs on moves. Never rewrite prefab or scene YAML by hand. Update hardcoded paths, build scene entries, editor tooling and tests alongside a move.
 
 | Folder under `Assets/_Project/` | Contents |
@@ -8,6 +14,7 @@ Keep game-owned content under `Assets/_Project/`. Keep vendor distributions, Uni
 | `Art/Materials/`, `Art/Shaders/`, `Art/UI/` | Shared materials, shaders and UI art |
 | `Prefabs/Environment/` | Placeable architecture, interiors, props, terrain, foliage and assembled level pieces |
 | `Prefabs/PushPullTargets/` | Interactive gameplay prefabs, including metal props |
+| `Prefabs/Enemies/` | Keep Base Enemy at the root. Create complete enemies as direct prefab variants in Characters. Keep visual rigs in Rigs and supporting prefabs in Weapons, Projectiles and Effects. |
 | `Prefabs/` | Player, camera, managers, hazards, pickups and UI prefabs, grouped by system |
 | `Animation/`, `Audio/`, `VFX/` | Animation clips and controllers, sound and visual effects |
 | `Scenes/`, `Settings/`, `Input/` | Levels, rendering configuration and input actions |

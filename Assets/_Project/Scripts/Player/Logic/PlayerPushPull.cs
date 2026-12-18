@@ -65,6 +65,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
     // Cached hit target each physics step.
     private PushPullTarget _currentTarget;
     internal PushPullTarget CurrentTarget => _currentTarget;
+    internal PlayerCombat Combat { get; private set; }
     private LockInput _lockInput;
 
     // Metal targets can return both a physical hit and an aim trigger hit.
@@ -90,6 +91,8 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         }
 
         Instance = this;
+        TryGetComponent(out PlayerCombat combat);
+        Combat = combat;
         TryGetComponent(out _motor);
         TryGetComponent(out _coinShooter);
 
@@ -242,6 +245,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
         float bestScore = float.PositiveInfinity;
         bool hasDirectHit = false;
+        EnemySection armor = null;
 
         for (int i = 0; i < count; i++)
         {
@@ -250,12 +254,14 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
             PushPullTarget t = col.GetComponentInParent<PushPullTarget>();
             if (!IsTargetInRange(t)) continue;
+            EnemySection part = t.Enemy ? t.Enemy.AimArmor(col) : null;
+            if (t.Enemy && !part) continue;
 
             // A nearby aim trigger must never steal a direct hit on another target.
-            bool direct = !col.isTrigger || col.transform == t.transform;
+            bool direct = part ? part.Damage.Raycast(ray, out _, maxRange) : !col.isTrigger || col.transform == t.transform;
             if (hasDirectHit && !direct) continue;
 
-            Vector3 toCenter = t.AimPoint - ray.origin;
+            Vector3 toCenter = (part ? part.Aim.bounds.center : t.AimPoint) - ray.origin;
             float distanceAlongRay = Vector3.Dot(toCenter, ray.direction);
             if (distanceAlongRay < 0f) continue;
 
@@ -272,9 +278,11 @@ public class PlayerPushPull : MonoBehaviour, IResettable
                 hasDirectHit = direct;
                 bestScore = score;
                 best = t;
+                armor = part;
             }
         }
 
+        if (armor) best.Enemy.SelectArmor(armor);
         return best != null;
     }
 
@@ -429,6 +437,8 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             return;
         }
 
+        if (target.Item) target.Item.Redirect(forceMode == ForceMode.Impulse);
+
         if (target.CanAnchorToSurface)
         {
             bool canAnchor = isPull || !target.IsPushReactionSuppressed;
@@ -486,6 +496,9 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         if (target.Body != null)
         {
             target.Body.AddForce(targetImpulse, forceMode);
+            if (target.Motor)
+                target.Motor.Impulse(forceMode == ForceMode.Impulse
+                    ? targetImpulse / target.Body.mass : targetImpulse * Time.fixedDeltaTime);
         }
     }
 
@@ -560,6 +573,18 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         float speed = velocity.magnitude;
         redirected = speed * (heading * Mathf.Max(0f, Mathf.Cos(pitch)) + Vector3.up * Mathf.Sin(pitch));
         return redirected - velocity;
+    }
+
+    internal void PushArmor(PushPullTarget projectile, PushPullTarget armor)
+    {
+        if (_currentTarget == projectile)
+        {
+            _lockInput = LockInput.None;
+            ChangeTarget(null);
+        }
+        armor.BeginPush();
+        ApplyForce(armor, CalculateTargetDir(armor), false, baseImpulseStrength, ForceMode.Impulse, redirectMomentum: true);
+        armor.RegisterImpulse(true);
     }
 
     public void ImpulseBackToPlayer(PushPullTarget target)

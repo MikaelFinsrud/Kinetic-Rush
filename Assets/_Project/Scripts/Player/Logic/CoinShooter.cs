@@ -16,7 +16,6 @@ public sealed class CoinShooter : MonoBehaviour, IResettable
     [Header("Tuning")]
     [SerializeField] private float _shootCooldown = 0.15f;
     [SerializeField] private float _coinSpinRadPerSec = 20f;
-    [SerializeField] private float yInherit = 0.5f;
 
     private float _nextShotTime;
     private bool _shotQueued = false;
@@ -67,16 +66,15 @@ public sealed class CoinShooter : MonoBehaviour, IResettable
         coin.transform.forward = _muzzle.forward;
         _currentCoin = coin;
 
-        Vector3 inherited = Vector3.zero;
-        if (_playerRigidbody != null)
-        {
-            inherited = _playerRigidbody.GetPointVelocity(_muzzle.position);
-            inherited = new Vector3(inherited.x, inherited.y * yInherit, inherited.z);
-        }
-
         coin.Shooter = gameObject;
-        coin.Launch(inherited, _coinSpinRadPerSec, _playerRigidbody);
+        coin.Launch(Vector3.zero, _coinSpinRadPerSec, _playerRigidbody);
         return coin;
+    }
+
+    public void RefreshOnKill()
+    {
+        _nextShotTime = 0f;
+        OnCoinRecovered?.Invoke();
     }
 
     public void RecoverCoin(Coin coin)
@@ -85,10 +83,8 @@ public sealed class CoinShooter : MonoBehaviour, IResettable
             return;
 
         _currentCoin = null;
-        _nextShotTime = 0f;
         coin.gameObject.SetActive(false);
         Destroy(coin.gameObject);
-        OnCoinRecovered?.Invoke();
     }
 
     public void CaptureInitialState()

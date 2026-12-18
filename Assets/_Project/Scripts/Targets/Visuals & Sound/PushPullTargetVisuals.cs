@@ -38,6 +38,7 @@ public sealed class PushPullTargetVisuals : MonoBehaviour
 
         _mask = RenderingLayerMask.GetMask(PushPullHighlightFeature.k_LayerName);
         _block = new MaterialPropertyBlock();
+        if (TryGetComponent<EnemyCombat>(out _)) return;
         foreach (var mesh in GetComponentsInChildren<Renderer>(true))
         {
             // Exclude trails, particles, and independently targetable descendants.
@@ -49,6 +50,25 @@ public sealed class PushPullTargetVisuals : MonoBehaviour
             }
         }
         _slots.Clear();
+    }
+
+    private EnemySection _selectedSection;
+
+    internal void SelectArmor(EnemySection section, ArmorMount[] mounts)
+    {
+        if (_selectedSection == section) return;
+        _selectedSection = section;
+        float intensity = _intensity;
+        ApplyEmission(0, Color.clear);
+        _renderers.Clear();
+        foreach (var mount in mounts)
+        {
+            var surface = mount.Surface;
+            if (!surface || !surface.enabled || !surface.gameObject.activeInHierarchy ||
+                (mount.Armor.Section & section.Region) == 0) continue;
+            _renderers.Add((surface, (surface.renderingLayerMask & _mask) != 0));
+        }
+        ApplyEmission(intensity, _color);
     }
 
     private void OnEnable()
