@@ -12,13 +12,28 @@ Use separate children for the area that affects the player and the solid part th
 
 For position-dependent effects, submit world-space changes to `KineticPlayerMotor.AddVelocityChange` once or `AddAcceleration` every physics step. The motor integrates acceleration and consumes the sum after ground projection. Do not multiply acceleration by the timestep before submitting it.
 
-## Static lava
+## Lava
+
+Edit [Lava Base](<Assets/_Project/Prefabs/Environment/Hazards/Lava Base.prefab>) to change both variants. It owns the Lava Volume child, material, box trigger and death cause. Keep the centred unit cube and its collider together. Place the static or rising variant in a level.
 
 Place [Static Lava](<Assets/_Project/Prefabs/Environment/Hazards/Static Lava.prefab>) with its root at the desired surface height. At unit scale the pool covers 8 × 8 m and extends 2 m down. Scale the root to resize the visible volume and lethal trigger together. Keep it level. The trigger affects the Player layer only. The pool stays active across restarts.
 
 Choose one of the six [lava materials](Assets/_Project/Art/Environment/Lava/Materials) on the Lava Volume renderer. Flow X and Y control world X and Z speed in metres per second. Use Metres per tile for the crust size, Flow distortion for movement within the flow, Heat variation for pulse strength and the HDR emission tint for brightness. Adjacent pools using the same material share the same surface pattern. Duplicate a material in Unity before tuning a single pool independently.
 
 The source is Rob luo’s [Stylized Lava materials](https://assetstore.unity.com/packages/2d/textures-materials/stylized-lava-materials-180943). The project copies use a URP shader. Lava04 and Lava05 use the corresponding emission textures from Lava01 and Lava03.
+
+### Rising lava
+
+Place [Rising Lava](<Assets/_Project/Prefabs/Environment/Hazards/Rising Lava.prefab>) at the initial surface height. It fills upward from a fixed bottom. Keep the root level with positive scale. Select the root to see the maximum surface outlined in orange in Scene view with Gizmos enabled.
+
+| Inspector field | Behaviour |
+| --- | --- |
+| Rise Speed | World metres per second, initially 1 |
+| Maximum Height | Metres above the starting surface, initially 10 |
+| Start Delay | Seconds after activation, initially 2 |
+| Activation Trigger | Leave empty for automatic activation, or assign a player trigger in the scene |
+
+For triggered starts, place [Hazard Activation Trigger](<Assets/_Project/Prefabs/Environment/Hazards/Hazard Activation Trigger.prefab>) along the route, size its Box Collider and drag the trigger into the pool’s Activation Trigger slot. One zone can start multiple pools. Leaving the zone does not stop the rise. Restart restores the initial volume and clears the delay and activation. A player spawning inside the zone activates it immediately.
 
 ## Optional coin destruction
 

@@ -159,6 +159,99 @@ public sealed class LevelCompletionTests
         Assert.That(volume.enabled && volume.gameObject.activeInHierarchy, Is.True);
     }
 
+    private GameObject PlaceRisingLava(float speed, float height, float delay, Component trigger = null)
+    {
+        const string path = "Assets/_Project/Prefabs/Environment/Hazards/Rising Lava.prefab";
+        var lava = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path), _level.transform);
+        lava.transform.position = Vector3.down * 100f;
+        lava.transform.localScale = new Vector3(2f, 0.5f, 3f);
+        var controller = lava.GetComponent(GameType("RisingLava"));
+        Field(controller, "_riseSpeed").SetValue(controller, speed);
+        Field(controller, "_maximumHeight").SetValue(controller, height);
+        Field(controller, "_startDelay").SetValue(controller, delay);
+        Field(controller, "_activationTrigger").SetValue(controller, trigger);
+        return lava;
+    }
+
+    [UnityTest]
+    public IEnumerator RisingLavaFillsFromBottomAtWorldSpeedAndResets()
+    {
+        float step = Time.fixedDeltaTime;
+        var lava = PlaceRisingLava(5f, 12f * step, 1.5f * step);
+        var volume = lava.GetComponentInChildren<BoxCollider>();
+        var restart = FindComponent("RestartLevelManager");
+        var tick = new WaitForFixedUpdate();
+        void Check(float rise)
+        {
+            Physics.SyncTransforms();
+            Assert.That(volume.bounds.min.y, Is.EqualTo(-101f).Within(0.001f));
+            Assert.That(volume.bounds.max.y, Is.EqualTo(-100f + rise).Within(0.001f));
+            Assert.That(volume.GetComponent<Renderer>().bounds.max.y, Is.EqualTo(volume.bounds.max.y).Within(0.001f));
+        }
+
+        yield return tick;
+        Check(0f);
+        yield return tick;
+        Check(2.5f * step);
+        restart.GetType().GetMethod("RestartLevel").Invoke(restart, null);
+        Check(0f);
+        yield return tick;
+        Check(0f);
+        yield return tick;
+        Check(2.5f * step);
+        yield return tick;
+        Check(7.5f * step);
+        yield return tick;
+        yield return tick;
+        Check(12f * step);
+        restart.GetType().GetMethod("RestartLevel").Invoke(restart, null);
+        Check(0f);
+    }
+
+    [UnityTest]
+    public IEnumerator PlayerTriggerWaitsForEntryThenRearmsOnRestart()
+    {
+        const string path = "Assets/_Project/Prefabs/Environment/Hazards/Hazard Activation Trigger.prefab";
+        var zone = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path), _level.transform);
+        zone.transform.position = Vector3.right * 80f;
+        var trigger = zone.GetComponent(GameType("HazardActivationTrigger"));
+        var lava = PlaceRisingLava(10f, 5f, 2f * Time.fixedDeltaTime, trigger);
+        var volume = lava.GetComponentInChildren<BoxCollider>();
+        var player = FindComponent("KineticPlayerMotor");
+        var tick = new WaitForFixedUpdate();
+        for (int i = 0; i < 4; i++) yield return tick;
+        Assert.That(volume.bounds.max.y, Is.EqualTo(-100f).Within(0.001f));
+
+        zone.transform.position = player.transform.position;
+        yield return tick;
+        Assert.That(Read<bool>(trigger, "Activated"), Is.True);
+        zone.transform.position = Vector3.right * 80f;
+        yield return tick;
+        Assert.That(volume.bounds.max.y, Is.EqualTo(-100f).Within(0.001f));
+        var restart = FindComponent("RestartLevelManager");
+        restart.GetType().GetMethod("RestartLevel").Invoke(restart, null);
+        Assert.That(Read<bool>(trigger, "Activated"), Is.False);
+        for (int i = 0; i < 4; i++) yield return tick;
+        Assert.That(volume.bounds.max.y, Is.EqualTo(-100f).Within(0.001f));
+
+        zone.transform.position = player.transform.position;
+        yield return tick;
+        zone.transform.position = Vector3.right * 80f;
+        for (int i = 0; i < 4; i++) yield return tick;
+        Assert.That(volume.bounds.max.y, Is.GreaterThan(-100f));
+    }
+
+    [UnityTest]
+    public IEnumerator RisingSurfaceKillsAndResetsAfterDeath()
+    {
+        var player = FindComponent("PlayerDeathController").GetComponent<Collider>();
+        var lava = PlaceRisingLava(8f, 5f, 0f);
+        lava.transform.position = player.bounds.center - Vector3.up * (player.bounds.extents.y + 2f);
+        var volume = lava.GetComponentInChildren<BoxCollider>();
+        yield return VerifyLavaDeathAndRestart();
+        Assert.That(volume.bounds.max.y, Is.LessThan(player.bounds.min.y));
+    }
+
     private IEnumerator HazardShowsGameOverUntilRestart(bool isTrigger)
     {
         var hazard = new GameObject("Test Hazard");
