@@ -120,6 +120,8 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
     private void Update()
     {
+        if (_motor != null && _motor.ControlsLocked) return;
+
         // A coin shot clears held input until the next mouse press.
         bool pushDown = Input.GetMouseButtonDown(1);
         bool pullDown = Input.GetMouseButtonDown(0);
@@ -131,6 +133,15 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
     private void FixedUpdate()
     {
+        if (_motor != null && _motor.ControlsLocked)
+        {
+            _pushHeld = _pullHeld = _pushPressedThisFrame = _pullPressedThisFrame = false;
+            _lockInput = LockInput.None;
+            ChangeTarget(null);
+            _coinShooter?.CancelShotRequest();
+            return;
+        }
+
         if (_coinShooter != null && _coinShooter.ConsumeShotRequest() && energy.TrySpendInstant(_bigImpulseCost))
         {
             _pushHeld = _pullHeld = false;

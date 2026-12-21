@@ -1,0 +1,111 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+public sealed class HazardFoundationTests
+{
+    private static Type GameType(string name) => Type.GetType(name + ", Assembly-CSharp", true);
+
+    private static void Set(Component component, string name, object value)
+    {
+        component.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
+            .SetValue(component, value);
+    }
+
+    [UnityTest]
+    public IEnumerator TriggerLocksControlsWithoutBrakingAndRestartClearsPendingEffects()
+    {
+        var player = new GameObject("Player");
+        var field = new GameObject("Field");
+        var cursorLock = Cursor.lockState;
+        bool visible = Cursor.visible;
+        try
+        {
+            player.layer = LayerMask.NameToLayer("Player");
+            var motor = player.AddComponent(GameType("KineticPlayerMotor"));
+            var body = player.GetComponent<Rigidbody>();
+            var locked = motor.GetType().GetProperty("ControlsLocked");
+            var box = field.AddComponent<BoxCollider>();
+            box.size = Vector3.one * 20f;
+            box.isTrigger = true;
+            var volume = field.AddComponent(GameType("HazardMotionVolume"));
+            Set(volume, "_controlLockSeconds", 2f);
+            Set(volume, "_velocityChange", Vector3.right * 10f);
+            Set(volume, "_acceleration", Vector3.forward * 5f);
+
+            yield return new WaitForFixedUpdate();
+            Assert.That(locked.GetValue(motor), Is.True);
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.That(body.linearVelocity.x, Is.EqualTo(10f).Within(0.001f));
+            Assert.That(body.linearVelocity.y, Is.LessThan(0f));
+            Assert.That(body.linearVelocity.z, Is.GreaterThan(0f));
+
+            field.SetActive(false);
+            motor.GetType().GetMethod("AddVelocityChange").Invoke(motor, new object[] { Vector3.up * 50f });
+            motor.GetType().GetMethod("RestoreInitialState").Invoke(motor, null);
+            Assert.That(locked.GetValue(motor), Is.False);
+            yield return new WaitForFixedUpdate();
+            Assert.That(body.linearVelocity.y, Is.LessThan(0f));
+            Assert.That(body.linearVelocity.x, Is.LessThan(10f));
+        }
+        finally
+        {
+            Object.DestroyImmediate(field);
+            Object.DestroyImmediate(player);
+            Cursor.lockState = cursorLock;
+            Cursor.visible = visible;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator CoinHitsSolidChildDisablesWholeHazardAndRestartRestoresIt()
+    {
+        var hazard = new GameObject("Destructible hazard");
+        var manager = new GameObject("Restart");
+        GameObject coin = null;
+        try
+        {
+            var restart = manager.AddComponent(GameType("RestartLevelManager"));
+            var target = hazard.AddComponent(GameType("CoinTarget"));
+            hazard.AddComponent(GameType("OneShotBreak"));
+            Set(target, "definition", AssetDatabase.LoadAssetAtPath<ScriptableObject>(
+                "Assets/_Project/ScriptableObjects/Targets/BreakableHazard.asset"));
+            var weakPoint = new GameObject("Weak point");
+            weakPoint.transform.SetParent(hazard.transform, false);
+            weakPoint.AddComponent<BoxCollider>().size = new Vector3(4f, 4f, 0.5f);
+            var field = new GameObject("Danger");
+            field.transform.SetParent(hazard.transform, false);
+            var trigger = field.AddComponent<BoxCollider>();
+            trigger.size = Vector3.one * 6f;
+            trigger.isTrigger = true;
+            field.AddComponent(GameType("HazardMotionVolume"));
+
+            coin = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/_Project/Prefabs/PushPullTargets/Coin.prefab"), Vector3.back * 2f, Quaternion.identity);
+            var projectile = coin.GetComponent(GameType("Coin"));
+            projectile.GetType().GetMethod("Launch").Invoke(projectile, new object[] { Vector3.forward * 12f, 0f, null });
+            yield return new WaitForFixedUpdate();
+            Assert.That(hazard.activeSelf, Is.True, "The danger trigger must not break the hazard.");
+            for (int i = 0; i < 30 && hazard.activeSelf; i++)
+                yield return new WaitForFixedUpdate();
+            Assert.That(field.activeInHierarchy, Is.False);
+            restart.GetType().GetMethod("RestartLevel").Invoke(restart, null);
+            Assert.That(field.activeInHierarchy, Is.True);
+            Assert.That(weakPoint.activeInHierarchy, Is.True);
+        }
+        finally
+        {
+            if (coin != null) Object.DestroyImmediate(coin);
+            Object.DestroyImmediate(hazard);
+            Object.DestroyImmediate(manager);
+        }
+    }
+}
+#endif

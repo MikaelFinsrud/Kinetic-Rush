@@ -1,10 +1,11 @@
+#if UNITY_EDITOR
 using System;
+using UnityEditor;
 using System.Collections;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -12,24 +13,34 @@ public sealed class LevelCompletionTests
 {
     private const BindingFlags k_PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
     private float _initialTimeScale;
+    private GameObject _level;
+
+    [UnitySetUp]
+    public IEnumerator CreateLevel()
+    {
+        _initialTimeScale = Time.timeScale;
+        _level = new GameObject("Test level");
+        const string prefabs = "Assets/_Project/Prefabs/";
+        var checkpoint = AssetDatabase.LoadAssetAtPath<GameObject>(prefabs + "Pickups/Checkpoint.prefab");
+        Object.Instantiate(checkpoint, Vector3.right * 100f, Quaternion.identity, _level.transform);
+        Object.Instantiate(checkpoint, Vector3.left * 100f, Quaternion.identity, _level.transform);
+        Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(prefabs + "LevelRig.prefab"), _level.transform);
+        yield return null;
+    }
 
     [UnityTest]
     public IEnumerator FirstMovementStartsRunAndLastUniqueCheckpointFinishesUntilRestart()
     {
-        _initialTimeScale = Time.timeScale;
-        yield return SceneManager.LoadSceneAsync("SampleScene", LoadSceneMode.Single);
-        yield return null;
-
         var run = FindComponent("LevelRunManager");
         var checkpointManager = FindComponent("CheckpointManager");
         var restart = FindComponent("RestartLevelManager");
         var motor = FindComponent("KineticPlayerMotor");
         var playerCollider = motor.GetComponent<Collider>();
-        var resultPanel = GameObject.Find("LevelRunHUD").transform.Find("LevelComplete").gameObject;
+        var resultPanel = FindComponent("LevelRunUI").transform.Find("LevelComplete").gameObject;
         var definition = Field(checkpointManager, "checkpointPickupDefinition").GetValue(checkpointManager);
         var pickupType = GameType("Pickup");
         var getDefinition = pickupType.GetMethod("GetSODefinition");
-        var pickups = Object.FindObjectsByType(pickupType, FindObjectsInactive.Exclude)
+        var pickups = _level.GetComponentsInChildren(pickupType)
             .OfType<Component>()
             .Where(pickup => ReferenceEquals(getDefinition.Invoke(pickup, null), definition))
             .ToArray();
@@ -82,17 +93,39 @@ public sealed class LevelCompletionTests
     }
 
     [UnityTearDown]
-    public IEnumerator UnloadSampleScene()
+    public IEnumerator DestroyLevel()
     {
-        var sample = SceneManager.GetSceneByName("SampleScene");
-        if (sample.isLoaded)
-        {
-            var empty = SceneManager.CreateScene("Level Completion Cleanup");
-            SceneManager.SetActiveScene(empty);
-            yield return SceneManager.UnloadSceneAsync(sample);
-        }
-
+        Object.Destroy(_level);
+        yield return null;
         Time.timeScale = _initialTimeScale;
+    }
+
+    [UnityTest]
+    public IEnumerator ControlLockCancelsQueuedPowersAndCoinUntilRecovery()
+    {
+        var motor = FindComponent("KineticPlayerMotor");
+        var powers = FindComponent("PlayerPushPull");
+        var shooter = FindComponent("CoinShooter");
+        var shoot = shooter.GetType().GetMethod("Shoot");
+        var request = Field(shooter, "_shotQueued");
+        shoot.Invoke(shooter, null);
+        Assert.That(request.GetValue(shooter), Is.True);
+        Field(powers, "_pushHeld").SetValue(powers, true);
+        Field(powers, "_pullPressedThisFrame").SetValue(powers, true);
+        motor.GetType().GetMethod("LockControls").Invoke(motor, new object[] { 0.2f });
+        yield return new WaitForFixedUpdate();
+
+        Assert.That(Field(powers, "_pushHeld").GetValue(powers), Is.False);
+        Assert.That(Field(powers, "_pullPressedThisFrame").GetValue(powers), Is.False);
+        Assert.That(Field(shooter, "_currentCoin").GetValue(shooter), Is.Null);
+        Assert.That(request.GetValue(shooter), Is.False);
+        shoot.Invoke(shooter, null);
+        Assert.That(request.GetValue(shooter), Is.False);
+        yield return new WaitForSeconds(0.25f);
+        Assert.That(Read<bool>(motor, "ControlsLocked"), Is.False);
+        shoot.Invoke(shooter, null);
+        Assert.That(request.GetValue(shooter), Is.True);
+        shooter.GetType().GetMethod("CancelShotRequest", k_PrivateInstance).Invoke(shooter, null);
     }
 
     [UnityTest]
@@ -103,17 +136,14 @@ public sealed class LevelCompletionTests
 
     private IEnumerator HazardShowsGameOverUntilRestart(bool isTrigger)
     {
-        _initialTimeScale = Time.timeScale;
-        yield return SceneManager.LoadSceneAsync("SampleScene", LoadSceneMode.Single);
-        yield return null;
-
         var run = FindComponent("LevelRunManager");
         var death = FindComponent("PlayerDeathController");
         var restart = FindComponent("RestartLevelManager");
-        var panel = GameObject.Find("LevelRunHUD").transform.Find("LevelComplete");
+        var panel = FindComponent("LevelRunUI").transform.Find("LevelComplete");
         var card = panel.Find("ResultFrame/ResultCard");
 
         var hazard = new GameObject("Test Hazard");
+        hazard.transform.SetParent(_level.transform);
         var collider = hazard.AddComponent<BoxCollider>();
         collider.isTrigger = isTrigger;
         var contact = hazard.AddComponent(GameType("Hazard"));
@@ -154,7 +184,7 @@ public sealed class LevelCompletionTests
 
     private static Type GameType(string name) => Type.GetType(name + ", Assembly-CSharp", true);
 
-    private static Component FindComponent(string name) => (Component)Object.FindAnyObjectByType(GameType(name));
+    private Component FindComponent(string name) => _level.GetComponentInChildren(GameType(name));
 
     private static FieldInfo Field(Component component, string name) => component.GetType().GetField(name, k_PrivateInstance);
 
@@ -163,3 +193,4 @@ public sealed class LevelCompletionTests
     private static string ReadText(Transform label) =>
         Read<string>(label.GetComponents<Component>().Single(component => component.GetType().FullName == "UnityEngine.UI.Text"), "text");
 }
+#endif
