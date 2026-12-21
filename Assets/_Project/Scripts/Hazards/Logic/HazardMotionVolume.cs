@@ -21,7 +21,7 @@ public sealed class HazardMotionVolume : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (!TryGetPlayer(other, out var player)) return;
+        if (!isActiveAndEnabled || !TryGetPlayer(other, _affectedLayers, out var player)) return;
 
         player.AddVelocityChange(transform.TransformDirection(_velocityChange));
         player.LockControls(_controlLockSeconds);
@@ -29,16 +29,16 @@ public sealed class HazardMotionVolume : MonoBehaviour
 
     private void OnTriggerStay(Collider other)
     {
-        if (_acceleration.sqrMagnitude > 0f && TryGetPlayer(other, out var player))
+        if (isActiveAndEnabled && _acceleration.sqrMagnitude > 0f && TryGetPlayer(other, _affectedLayers, out var player))
             player.AddAcceleration(transform.TransformDirection(_acceleration));
     }
 
-    private bool TryGetPlayer(Collider other, out KineticPlayerMotor player)
+    internal static bool TryGetPlayer(Collider other, LayerMask layers, out KineticPlayerMotor player)
     {
         player = null;
         // Only the motor's body capsule counts. Child sensors must not multiply effects.
-        return isActiveAndEnabled && !other.isTrigger && other is CapsuleCollider
-            && (_affectedLayers.value & (1 << other.gameObject.layer)) != 0
+        return !other.isTrigger && other is CapsuleCollider
+            && (layers.value & (1 << other.gameObject.layer)) != 0
             && other.TryGetComponent(out player) && player.isActiveAndEnabled;
     }
 }

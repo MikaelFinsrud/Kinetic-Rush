@@ -19,6 +19,54 @@ public sealed class HazardFoundationTests
     }
 
     [UnityTest]
+    public IEnumerator WindAddsOnlyTheConfiguredAccelerationAndStopsOnExit()
+    {
+        const string path = "Assets/_Project/Prefabs/Environment/Hazards/Wind.prefab";
+        var player = new GameObject("Wind test player");
+        var field = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+        var cursorLock = Cursor.lockState;
+        bool visible = Cursor.visible;
+        try
+        {
+            field.SetActive(false);
+            field.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            var wind = field.GetComponent(GameType("WindVolume"));
+            Set(wind, "_direction", Vector3.forward * 4f);
+            Set(wind, "_strength", 12f);
+            field.SetActive(true);
+            player.layer = LayerMask.NameToLayer("Player");
+            var motor = player.AddComponent(GameType("KineticPlayerMotor"));
+            // Suppress steering and drag so the only horizontal change is wind.
+            motor.GetType().GetMethod("LockControls").Invoke(motor, new object[] { 2f });
+            var body = player.GetComponent<Rigidbody>();
+            body.linearVelocity = Vector3.forward * 2f;
+            var tick = new WaitForFixedUpdate();
+            for (int i = 0; i < 4; i++) yield return tick;
+            float before = body.linearVelocity.x;
+            yield return tick;
+            Assert.That(body.linearVelocity.x - before, Is.EqualTo(12f * Time.fixedDeltaTime).Within(0.001f));
+            Assert.That(body.linearVelocity.z, Is.EqualTo(2f).Within(0.001f));
+            var trails = (ParticleSystem)wind.GetType().GetField("_trails",
+                BindingFlags.NonPublic | BindingFlags.Instance).GetValue(wind);
+            Assert.That(trails.isPlaying, Is.True);
+            Assert.That(trails.velocityOverLifetime.z.constant, Is.Positive);
+
+            field.transform.position = Vector3.up * 100f;
+            yield return tick;
+            before = body.linearVelocity.x;
+            yield return tick;
+            Assert.That(body.linearVelocity.x, Is.EqualTo(before).Within(0.001f));
+        }
+        finally
+        {
+            Object.DestroyImmediate(field);
+            Object.DestroyImmediate(player);
+            Cursor.lockState = cursorLock;
+            Cursor.visible = visible;
+        }
+    }
+
+    [UnityTest]
     public IEnumerator TriggerLocksControlsWithoutBrakingAndRestartClearsPendingEffects()
     {
         var player = new GameObject("Player");

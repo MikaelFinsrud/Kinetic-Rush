@@ -12,6 +12,16 @@ Use separate children for the area that affects the player and the solid part th
 
 For position-dependent effects, submit world-space changes to `KineticPlayerMotor.AddVelocityChange` once or `AddAcceleration` every physics step. The motor integrates acceleration and consumes the sum after ground projection. Do not multiply acceleration by the timestep before submitting it.
 
+## Wind
+
+Place [Wind](Assets/_Project/Prefabs/Environment/Hazards/Wind.prefab) and resize its Box Collider to fit the route. The default zone is 6 m wide, 4 m high and 10 m long. A cyan arrow shows the force when selected.
+
+- **Direction** is local to the prefab. Use (0, 0, 1) for forward, (0, 1, 0) for up, or rotate the whole zone. The vector length has no effect.
+- **Strength** is constant acceleration in m/s², initially 30. Zero strength or zero direction turns off the force and trails.
+- **Visibility** controls trail density, width, length and opacity. At 50% you get the original trails. At 100% the wind is much more prominent. At 0% the wind still pushes the player.
+
+The player retains momentum on exit. Wind adds to normal movement, gravity and other forces, so an updraft must overcome gravity. Each zone uses project-owned copies of the trail effect and dependencies from [Vefects Wind VFX – URP](https://assetstore.unity.com/packages/vfx/wind-vfx-urp-398182).
+
 ## Lava
 
 Edit [Lava Base](<Assets/_Project/Prefabs/Environment/Hazards/Lava Base.prefab>) to change both variants. It owns the Lava Volume child, material, box trigger and death cause. Keep the centred unit cube and its collider together. Place the static or rising variant in a level.
