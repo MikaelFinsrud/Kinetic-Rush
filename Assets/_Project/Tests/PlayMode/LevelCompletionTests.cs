@@ -134,23 +134,51 @@ public sealed class LevelCompletionTests
     [UnityTest]
     public IEnumerator TriggerHazardShowsGameOverUntilRestart() => HazardShowsGameOverUntilRestart(true);
 
+    [UnityTest]
+    public IEnumerator StaticLavaKillsAtSurfaceAndRestarts()
+    {
+        const string path = "Assets/_Project/Prefabs/Environment/Hazards/Static Lava.prefab";
+        var death = FindComponent("PlayerDeathController");
+        var player = death.GetComponent<Collider>();
+        var lava = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path), _level.transform);
+        lava.transform.localScale = new Vector3(3f, 0.5f, 2f);
+        lava.transform.position = player.bounds.center - Vector3.up * (player.bounds.extents.y + 1f);
+        Physics.SyncTransforms();
+
+        var volume = lava.GetComponentInChildren<BoxCollider>();
+        var visible = lava.GetComponentInChildren<Renderer>().bounds;
+        Assert.That(volume.isTrigger, Is.True);
+        Assert.That(volume.bounds.max.y, Is.EqualTo(lava.transform.position.y).Within(0.001f));
+        Assert.That((volume.bounds.center - visible.center).sqrMagnitude, Is.LessThan(1e-6f));
+        Assert.That((volume.bounds.extents - visible.extents).sqrMagnitude, Is.LessThan(1e-6f));
+        yield return new WaitForFixedUpdate();
+        Assert.That(Read<bool>(death, "IsDead"), Is.False);
+
+        // Let the rig fall into the pool and leave the pool in place through restart.
+        yield return VerifyLavaDeathAndRestart();
+        Assert.That(volume.enabled && volume.gameObject.activeInHierarchy, Is.True);
+    }
+
     private IEnumerator HazardShowsGameOverUntilRestart(bool isTrigger)
+    {
+        var hazard = new GameObject("Test Hazard");
+        hazard.transform.SetParent(_level.transform);
+        hazard.AddComponent<BoxCollider>().isTrigger = isTrigger;
+        var contact = hazard.AddComponent(GameType("Hazard"));
+        var cause = Field(contact, "_cause");
+        cause.SetValue(contact, Enum.Parse(cause.FieldType, "Lava"));
+        hazard.transform.position = FindComponent("PlayerDeathController").GetComponent<Collider>().bounds.center;
+        Physics.SyncTransforms();
+        yield return VerifyLavaDeathAndRestart(hazard);
+    }
+
+    private IEnumerator VerifyLavaDeathAndRestart(GameObject hazardAtSpawn = null)
     {
         var run = FindComponent("LevelRunManager");
         var death = FindComponent("PlayerDeathController");
         var restart = FindComponent("RestartLevelManager");
         var panel = FindComponent("LevelRunUI").transform.Find("LevelComplete");
         var card = panel.Find("ResultFrame/ResultCard");
-
-        var hazard = new GameObject("Test Hazard");
-        hazard.transform.SetParent(_level.transform);
-        var collider = hazard.AddComponent<BoxCollider>();
-        collider.isTrigger = isTrigger;
-        var contact = hazard.AddComponent(GameType("Hazard"));
-        var cause = Field(contact, "_cause");
-        cause.SetValue(contact, Enum.Parse(cause.FieldType, "Lava"));
-        hazard.transform.position = death.GetComponent<Collider>().bounds.center;
-        Physics.SyncTransforms();
 
         float deadline = Time.realtimeSinceStartup + 2f;
         while (!panel.gameObject.activeSelf && Time.realtimeSinceStartup < deadline)
@@ -163,7 +191,7 @@ public sealed class LevelCompletionTests
         Assert.That(ReadText(card.Find("Heading")), Is.EqualTo("GAME OVER"));
         Assert.That(ReadText(card.Find("FinalTime")), Is.EqualTo("Touched lava"));
 
-        hazard.SetActive(false);
+        if (hazardAtSpawn != null) hazardAtSpawn.SetActive(false);
         restart.GetType().GetMethod("RestartLevel").Invoke(restart, null);
         yield return new WaitForSecondsRealtime(0.1f);
 

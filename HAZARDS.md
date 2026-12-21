@@ -12,6 +12,14 @@ Use separate children for the area that affects the player and the solid part th
 
 For position-dependent effects, submit world-space changes to `KineticPlayerMotor.AddVelocityChange` once or `AddAcceleration` every physics step. The motor integrates acceleration and consumes the sum after ground projection. Do not multiply acceleration by the timestep before submitting it.
 
+## Static lava
+
+Place [Static Lava](<Assets/_Project/Prefabs/Environment/Hazards/Static Lava.prefab>) with its root at the desired surface height. At unit scale the pool covers 8 × 8 m and extends 2 m down. Scale the root to resize the visible volume and lethal trigger together. Keep it level. The trigger affects the Player layer only. The pool stays active across restarts.
+
+Choose one of the six [lava materials](Assets/_Project/Art/Environment/Lava/Materials) on the Lava Volume renderer. Flow X and Y control world X and Z speed in metres per second. Use Metres per tile for the crust size, Flow distortion for movement within the flow, Heat variation for pulse strength and the HDR emission tint for brightness. Adjacent pools using the same material share the same surface pattern. Duplicate a material in Unity before tuning a single pool independently.
+
+The source is Rob luo’s [Stylized Lava materials](https://assetstore.unity.com/packages/2d/textures-materials/stylized-lava-materials-180943). The project copies use a URP shader. Lava04 and Lava05 use the corresponding emission textures from Lava01 and Lava03.
+
 ## Optional coin destruction
 
 1. Put `CoinTarget` and `OneShotBreak` together on the placement root. Assign `Assets/_Project/ScriptableObjects/Targets/BreakableHazard.asset` as the target definition.
