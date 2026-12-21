@@ -22,6 +22,19 @@ Place [Wind](Assets/_Project/Prefabs/Environment/Hazards/Wind.prefab) and resize
 
 The player retains momentum on exit. Wind adds to normal movement, gravity and other forces, so an updraft must overcome gravity. Each zone uses project-owned copies of the trail effect and dependencies from [Vefects Wind VFX – URP](https://assetstore.unity.com/packages/vfx/wind-vfx-urp-398182).
 
+## Black holes
+
+Place [Black Hole](<Assets/_Project/Prefabs/Environment/Hazards/Black Hole.prefab>) at the centre of the pull. Keep the root at unit scale. Select it to see the attraction radius in cyan and the lethal core radius in red. Tune the Black Hole component on the root rather than the generated collider dimensions.
+
+| Inspector field | Default | Behaviour |
+| --- | --- | --- |
+| Attraction Radius | 12 m | Outer limit for the player capsule centre. Also expands the gold ring and distortion independently of the lethal trigger. Doubling the default radius makes both effects about 41% larger. |
+| Attraction Strength | 60 m/s² | Acceleration before the curve multiplier |
+| Strength Curve | Smooth falloff | X runs from centre (0) to edge (1). Y multiplies the pull, with negative values clamped to zero. |
+| Lethal Core Radius | 1 m | Contact with the black sphere kills the player. The gold ring and lens scale with it. |
+
+The pull adds to existing velocity and acts through scenery. Keep a clear route around the core. The lens bends the opaque background using the URP Opaque Texture option, enabled on the PC pipeline. Adjust Light Bending and Swirl on the Gravitational Lens material. The gold particles come from the project copy of Eric VFX Studio’s FX_Magic Door_Gold.
+
 ## Lava
 
 Edit [Lava Base](<Assets/_Project/Prefabs/Environment/Hazards/Lava Base.prefab>) to change both variants. It owns the Lava Volume child, material, box trigger and death cause. Keep the centred unit cube and its collider together. Place the static or rising variant in a level.

@@ -155,7 +155,7 @@ public sealed class LevelCompletionTests
         Assert.That(Read<bool>(death, "IsDead"), Is.False);
 
         // Let the rig fall into the pool and leave the pool in place through restart.
-        yield return VerifyLavaDeathAndRestart();
+        yield return VerifyHazardDeathAndRestart();
         Assert.That(volume.enabled && volume.gameObject.activeInHierarchy, Is.True);
     }
 
@@ -248,7 +248,7 @@ public sealed class LevelCompletionTests
         var lava = PlaceRisingLava(8f, 5f, 0f);
         lava.transform.position = player.bounds.center - Vector3.up * (player.bounds.extents.y + 2f);
         var volume = lava.GetComponentInChildren<BoxCollider>();
-        yield return VerifyLavaDeathAndRestart();
+        yield return VerifyHazardDeathAndRestart();
         Assert.That(volume.bounds.max.y, Is.LessThan(player.bounds.min.y));
     }
 
@@ -262,10 +262,19 @@ public sealed class LevelCompletionTests
         cause.SetValue(contact, Enum.Parse(cause.FieldType, "Lava"));
         hazard.transform.position = FindComponent("PlayerDeathController").GetComponent<Collider>().bounds.center;
         Physics.SyncTransforms();
-        yield return VerifyLavaDeathAndRestart(hazard);
+        yield return VerifyHazardDeathAndRestart(hazard);
     }
 
-    private IEnumerator VerifyLavaDeathAndRestart(GameObject hazardAtSpawn = null)
+    [UnityTest]
+    public IEnumerator BlackHoleCoreKillsAndRestarts()
+    {
+        const string path = "Assets/_Project/Prefabs/Environment/Hazards/Black Hole.prefab";
+        var hole = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path), _level.transform);
+        hole.transform.position = FindComponent("PlayerDeathController").GetComponent<Collider>().bounds.center;
+        yield return VerifyHazardDeathAndRestart(hole, "Pulled into a black hole");
+    }
+
+    private IEnumerator VerifyHazardDeathAndRestart(GameObject hazardAtSpawn = null, string reason = "Touched lava")
     {
         var run = FindComponent("LevelRunManager");
         var death = FindComponent("PlayerDeathController");
@@ -282,7 +291,7 @@ public sealed class LevelCompletionTests
         Assert.That(Time.timeScale, Is.Zero);
         Assert.That(panel.gameObject.activeSelf, Is.True);
         Assert.That(ReadText(card.Find("Heading")), Is.EqualTo("GAME OVER"));
-        Assert.That(ReadText(card.Find("FinalTime")), Is.EqualTo("Touched lava"));
+        Assert.That(ReadText(card.Find("FinalTime")), Is.EqualTo(reason));
 
         if (hazardAtSpawn != null) hazardAtSpawn.SetActive(false);
         restart.GetType().GetMethod("RestartLevel").Invoke(restart, null);

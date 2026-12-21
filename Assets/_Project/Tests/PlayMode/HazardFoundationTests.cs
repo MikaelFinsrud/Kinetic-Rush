@@ -19,6 +19,58 @@ public sealed class HazardFoundationTests
     }
 
     [UnityTest]
+    public IEnumerator BlackHoleUsesConfiguredRangeCurveAndCoreSize()
+    {
+        const string path = "Assets/_Project/Prefabs/Environment/Hazards/Black Hole.prefab";
+        var player = new GameObject("Attraction test");
+        var field = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+        var cursorLock = Cursor.lockState;
+        bool visible = Cursor.visible;
+        try
+        {
+            player.layer = LayerMask.NameToLayer("Player");
+            var motor = player.AddComponent(GameType("KineticPlayerMotor"));
+            motor.GetType().GetMethod("LockControls").Invoke(motor, new object[] { 2f });
+            var body = player.GetComponent<Rigidbody>();
+            var hole = field.GetComponent(GameType("BlackHole"));
+            Set(hole, "_attractionRadius", 8f);
+            Set(hole, "_attractionStrength", 20f);
+            Set(hole, "_strengthCurve", AnimationCurve.Linear(0f, 1f, 1f, 0f));
+            Set(hole, "_lethalCoreRadius", 1.5f);
+            hole.GetType().GetMethod("OnValidate", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(hole, null);
+            field.transform.position = Vector3.right * 10f;
+            yield return null;
+            yield return null;
+            var tick = new WaitForFixedUpdate();
+            yield return tick;
+            Assert.That(body.linearVelocity.x, Is.Zero);
+            Assert.That(field.GetComponent<SphereCollider>().radius, Is.EqualTo(8f));
+            var core = field.GetComponentInChildren(GameType("Hazard")).GetComponent<SphereCollider>();
+            Assert.That(core.bounds.extents.x, Is.EqualTo(1.5f).Within(0.001f));
+            Assert.That(core.GetComponentInChildren<MeshRenderer>().bounds.extents.x,
+                Is.EqualTo(core.bounds.extents.x).Within(0.01f));
+
+            foreach (float distance in new[] { 6f, 3f })
+            {
+                field.transform.position = player.GetComponent<Collider>().bounds.center + Vector3.right * distance;
+                yield return tick;
+                yield return tick;
+                float before = body.linearVelocity.x;
+                yield return tick;
+                float expected = 20f * (1f - distance / 8f) * Time.fixedDeltaTime;
+                Assert.That(body.linearVelocity.x - before, Is.EqualTo(expected).Within(0.01f));
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(field);
+            Object.DestroyImmediate(player);
+            Cursor.lockState = cursorLock;
+            Cursor.visible = visible;
+        }
+    }
+
+    [UnityTest]
     public IEnumerator WindAddsOnlyTheConfiguredAccelerationAndStopsOnExit()
     {
         const string path = "Assets/_Project/Prefabs/Environment/Hazards/Wind.prefab";
