@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 2887033590225260170}
   - component: {fileID: 6498162918669531436}
   - component: {fileID: 4988052515179692646}
+  - component: {fileID: 5916459265940285723}
   m_Layer: 11
   m_Name: BreakableGlassOneShot 1x0.5
   m_TagString: Untagged
@@ -66,10 +67,10 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 513
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 3f7355111d417fb46a4e20e244ec2466, type: 2}
+  - {fileID: 2100000, guid: 771b893091c7c4cb4b41ed5ba8ebd456, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -139,3 +140,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3dd8e01fed07d9143ae261ba437f7232, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OneShotBreak
+--- !u!114 &5916459265940285723
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 258956923002020866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 055d1f6377b914d90ab47e110649a0ca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DestructibleVisuals
+  overrides:
+    crackDensity: 0
+    coverage: 0
+    crackWidth: 0
+    jaggedness: 0
+    edgeContrast: 0
+    seed: 0
+    tint: 0
+    glowDensity: 0
+    brightness: 0
+    spread: 0
+  look:
+    crackDensity: 1.85
+    coverage: 0.56
+    crackWidth: 0.005
+    jaggedness: 0.19
+    edgeContrast: 0.56
+    seed: 7
+    tint: {r: 0.396, g: 1, b: 0.816, a: 1}
+    glowDensity: 0.7
+    brightness: 0.8
+    spread: 0.017

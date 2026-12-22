@@ -37,7 +37,8 @@ public sealed class HazardFoundationTests
             Set(hole, "_attractionStrength", 20f);
             Set(hole, "_strengthCurve", AnimationCurve.Linear(0f, 1f, 1f, 0f));
             Set(hole, "_lethalCoreRadius", 1.5f);
-            hole.GetType().GetMethod("OnValidate", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(hole, null);
+            // OnValidate defers resizing until Update, which can run after the first physics tick.
+            hole.GetType().GetMethod("ApplyRadii", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(hole, null);
             field.transform.position = Vector3.right * 10f;
             yield return null;
             yield return null;

@@ -9,6 +9,9 @@ public sealed class PushPullHighlightFeature : ScriptableRendererFeature
     internal const string k_LayerName = "Push Pull Highlight";
 
     [SerializeField] private Shader _shader;
+    [SerializeField] private Shader _fractureShader;
+    private Material _fractureMaterial;
+    private HighlightPass _fractures;
     private Material _material;
     private HighlightPass _pass;
 
@@ -16,21 +19,32 @@ public sealed class PushPullHighlightFeature : ScriptableRendererFeature
     {
         CoreUtils.Destroy(_material);
         _material = _shader ? CoreUtils.CreateEngineMaterial(_shader) : null;
-        _pass = new HighlightPass(_material);
+        _pass = new HighlightPass(_material, k_LayerName, 1);
+        CoreUtils.Destroy(_fractureMaterial);
+        _fractureMaterial = _fractureShader ? CoreUtils.CreateEngineMaterial(_fractureShader) : null;
+        _fractures = new HighlightPass(_fractureMaterial, DestructibleVisuals.LayerName, 0);
     }
 
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
     {
+        if (_fractureMaterial != null && !renderingData.cameraData.isPreviewCamera)
+            renderer.EnqueuePass(_fractures);
         if (_material != null && !renderingData.cameraData.isPreviewCamera)
             renderer.EnqueuePass(_pass);
     }
 
-    protected override void Dispose(bool disposing) => CoreUtils.Destroy(_material);
+    protected override void Dispose(bool disposing)
+    {
+        CoreUtils.Destroy(_material);
+        CoreUtils.Destroy(_fractureMaterial);
+    }
 
     private sealed class HighlightPass : ScriptableRenderPass
     {
         private readonly Material _material;
-        private readonly uint _mask = RenderingLayerMask.GetMask(k_LayerName);
+        private readonly uint _mask;
+        private readonly string _label;
+        private readonly int _transparentPass;
         private readonly List<ShaderTagId> _tags = new()
         {
             new ShaderTagId("UniversalForward"), new ShaderTagId("UniversalForwardOnly"),
@@ -43,9 +57,12 @@ public sealed class PushPullHighlightFeature : ScriptableRendererFeature
             public RendererListHandle Transparent;
         }
 
-        public HighlightPass(Material material)
+        public HighlightPass(Material material, string layer, int transparentPass)
         {
             _material = material;
+            _mask = RenderingLayerMask.GetMask(layer);
+            _label = layer;
+            _transparentPass = transparentPass;
             renderPassEvent = RenderPassEvent.AfterRenderingTransparents;
         }
 
@@ -59,12 +76,12 @@ public sealed class PushPullHighlightFeature : ScriptableRendererFeature
             draw.overrideMaterial = _material;
             draw.perObjectData = PerObjectData.None;
 
-            using var builder = graph.AddRasterRenderPass<PassData>("Push/pull highlights", out var data);
+            using var builder = graph.AddRasterRenderPass<PassData>(_label, out var data);
             var filter = new FilteringSettings(RenderQueueRange.opaque, camera.camera.cullingMask, _mask);
             draw.overrideMaterialPassIndex = 0;
             data.Opaque = graph.CreateRendererList(new RendererListParams(rendering.cullResults, draw, filter));
             filter.renderQueueRange = RenderQueueRange.transparent;
-            draw.overrideMaterialPassIndex = 1;
+            draw.overrideMaterialPassIndex = _transparentPass;
             data.Transparent = graph.CreateRendererList(new RendererListParams(rendering.cullResults, draw, filter));
             builder.UseRendererList(data.Opaque);
             builder.UseRendererList(data.Transparent);

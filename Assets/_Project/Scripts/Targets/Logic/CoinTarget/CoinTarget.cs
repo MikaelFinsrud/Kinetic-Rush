@@ -28,6 +28,12 @@ public class CoinTarget : MonoBehaviour, IResettable
             }
         }
 
+        // OneShotBreak disables the colliders, so capture the volume before applying effects.
+        bool breaking = definition.vfxPrefab && TryGetComponent<IBreakable>(out _);
+        var box = breaking ? GetComponentInChildren<BoxCollider>() : null;
+        Vector3 origin = breaking ? transform.position : ctx.HitPoint;
+        if (box) origin = box.transform.TransformPoint(box.center);
+
         // Apply
         for (int i = 0; i < definition.effects.Count; i++)
         {
@@ -37,7 +43,27 @@ public class CoinTarget : MonoBehaviour, IResettable
         }
 
         // Feedback (optional)
-        if (definition.vfxPrefab) { _currentVfx = Instantiate(definition.vfxPrefab, ctx.HitPoint, Quaternion.LookRotation(ctx.HitNormal)); }
+        if (definition.vfxPrefab)
+        {
+            var rotation = Quaternion.LookRotation(ctx.HitNormal);
+            if (box)
+            {
+                rotation = box.transform.rotation;
+                if (Vector3.Dot(box.transform.forward, ctx.HitNormal) < 0)
+                    rotation *= Quaternion.Euler(0, 180, 0);
+            }
+            _currentVfx = Instantiate(definition.vfxPrefab, origin, rotation);
+            if (box && _currentVfx.TryGetComponent<ParticleSystem>(out var burst))
+            {
+                // Box emitters cover the entire pane, including resized windows.
+                var shape = burst.shape;
+                if (shape.shapeType == ParticleSystemShapeType.Box)
+                {
+                    Vector3 size = Vector3.Scale(box.size, box.transform.lossyScale);
+                    shape.scale = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
+                }
+            }
+        }
         if (definition.sfx) { AudioSource.PlayClipAtPoint(definition.sfx, ctx.HitPoint, definition.sfxVolume); }
 
         receiver?.OnHit(definition, in ctx);
