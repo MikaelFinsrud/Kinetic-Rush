@@ -146,6 +146,7 @@ public sealed class LevelRunUI : MonoBehaviour
         DeathCause.Spikes => "Hit spikes",
         DeathCause.Lava => "Touched lava",
         DeathCause.BlackHole => "Pulled into a black hole",
+        DeathCause.Fireball => "Caught in a fireball explosion",
         DeathCause.Laser => "Hit a laser",
         DeathCause.Crusher => "Crushed",
         DeathCause.OutOfBounds => "Went out of bounds",

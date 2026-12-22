@@ -8,7 +8,8 @@ public enum DeathCause
     Laser,
     Crusher,
     OutOfBounds,
-    BlackHole
+    BlackHole,
+    Fireball
 }
 
 public readonly struct KillInfo
