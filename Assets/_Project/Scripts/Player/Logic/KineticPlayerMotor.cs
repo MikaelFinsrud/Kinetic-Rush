@@ -223,6 +223,7 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
 
     private void Update()
     {
+        CheckPortal();
         if (Time.timeScale == 0f)
             return;
 
@@ -232,6 +233,7 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
 
     private void FixedUpdate()
     {
+        CheckPortal();
         if (!ControlsLocked && _state.MoveInput.sqrMagnitude > 0.0001f)
             OnMovement?.Invoke();
 

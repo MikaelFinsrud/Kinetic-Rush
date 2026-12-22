@@ -63,5 +63,6 @@ public partial class KineticPlayerMotor
         LockCursor();
         _externalMotion = default;
         _state = _initial;
+        previousPortalCenter = null;
     }
 }
