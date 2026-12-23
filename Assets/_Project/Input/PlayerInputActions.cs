@@ -143,6 +143,16 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""priority"": 0
                 },
                 {
+                    ""name"": ""Overdrive"",
+                    ""type"": ""Button"",
+                    ""id"": ""d6bd5ee5-a9a1-45ed-b70b-55cfc98a9d53"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
                     ""name"": ""Pull"",
                     ""type"": ""Button"",
                     ""id"": ""557583f5-5964-4d47-9225-f9d0a1878f70"",
@@ -255,6 +265,17 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                 },
                 {
                     ""name"": """",
+                    ""id"": ""d4bed3fa-1fd6-4606-946b-96387f902126"",
+                    ""path"": ""<Keyboard>/q"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Overdrive"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
                     ""id"": ""88358084-2261-4f14-a340-90b721501c32"",
                     ""path"": ""<Mouse>/leftButton"",
                     ""interactions"": """",
@@ -276,6 +297,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_Player_Slide = m_Player.FindAction("Slide", throwIfNotFound: true);
         m_Player_CoinShot = m_Player.FindAction("CoinShot", throwIfNotFound: true);
         m_Player_Push = m_Player.FindAction("Push", throwIfNotFound: true);
+        m_Player_Overdrive = m_Player.FindAction("Overdrive", throwIfNotFound: true);
         m_Player_Pull = m_Player.FindAction("Pull", throwIfNotFound: true);
     }
 
@@ -362,6 +384,7 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_Slide;
     private readonly InputAction m_Player_CoinShot;
     private readonly InputAction m_Player_Push;
+    private readonly InputAction m_Player_Overdrive;
     private readonly InputAction m_Player_Pull;
     /// <summary>
     /// Provides access to input actions defined in input action map "Player".
@@ -394,6 +417,10 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Player/Push".
         /// </summary>
         public InputAction @Push => m_Wrapper.m_Player_Push;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/Overdrive".
+        /// </summary>
+        public InputAction @Overdrive => m_Wrapper.m_Player_Overdrive;
         /// <summary>
         /// Provides access to the underlying input action "Player/Pull".
         /// </summary>
@@ -439,6 +466,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @Push.started += instance.OnPush;
             @Push.performed += instance.OnPush;
             @Push.canceled += instance.OnPush;
+            @Overdrive.started += instance.OnOverdrive;
+            @Overdrive.performed += instance.OnOverdrive;
+            @Overdrive.canceled += instance.OnOverdrive;
             @Pull.started += instance.OnPull;
             @Pull.performed += instance.OnPull;
             @Pull.canceled += instance.OnPull;
@@ -468,6 +498,9 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @Push.started -= instance.OnPush;
             @Push.performed -= instance.OnPush;
             @Push.canceled -= instance.OnPush;
+            @Overdrive.started -= instance.OnOverdrive;
+            @Overdrive.performed -= instance.OnOverdrive;
+            @Overdrive.canceled -= instance.OnOverdrive;
             @Pull.started -= instance.OnPull;
             @Pull.performed -= instance.OnPull;
             @Pull.canceled -= instance.OnPull;
@@ -546,6 +579,13 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnPush(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Overdrive" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnOverdrive(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "Pull" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>

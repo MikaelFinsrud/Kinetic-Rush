@@ -52,6 +52,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Overdrive",
+                    "type": "Button",
+                    "id": "d6bd5ee5-a9a1-45ed-b70b-55cfc98a9d53",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Pull",
                     "type": "Button",
                     "id": "557583f5-5964-4d47-9225-f9d0a1878f70",
@@ -158,6 +167,17 @@
                     "processors": "",
                     "groups": "",
                     "action": "Push",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "d4bed3fa-1fd6-4606-946b-96387f902126",
+                    "path": "<Keyboard>/q",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Overdrive",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

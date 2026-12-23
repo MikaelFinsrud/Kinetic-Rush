@@ -52,6 +52,7 @@ public partial class KineticPlayerMotor
             friction += Mathf.Max(0f, _slideFrictionCurve.Evaluate(elapsed));
         }
 
+        if (_overdrive) friction *= _overdrive.SlideFactor;
         return Mathf.Max(speed - friction * Time.fixedDeltaTime, 0f);
     }
 
