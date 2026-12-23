@@ -2,6 +2,15 @@
 
 Open **Tools → Kinetic Rush → Level Kit**. Choose a category, type part of a path or filename, and drag a tile into the Scene view or Hierarchy. Click a tile to select its prefab. Use Refresh after adding assets. The search accepts spaces in place of underscores. Try `Tower Assembled`, `CastleHouse`, `Keep Interior`, `Window 4x4`, `Autumn`, or `Suspended`.
 
+## Fireball Cannon
+
+Drag **Fireball Cannon** from **Hazards**. Rotate the root to face the target, then adjust **Barrel Elevation (°)** on the cannon Inspector. Positive angles raise the barrel. The **Barrel** pivot carries the muzzle and moving collider. Select the cannon to see the flight path, projectile radius and blast at the first solid surface. Keep the muzzle clear of other objects.
+
+Leave **Activation Trigger** empty for automatic fire, or drag in a **Hazard Activation Trigger** to start the delay when the player enters it. A shared trigger can start multiple cannons. The default delay is 1.5 seconds and the cooldown is 3 seconds. Speed is in metres per second, lifetime in seconds and both sizes are radii in metres. Impact Layers controls which solid surfaces detonate a shot. Damage Layers selects lethal targets inside the blast sphere, including those behind cover. Shots expire harmlessly at the lifetime limit.
+
+**Wind Up Time** controls how many seconds before firing the barrel starts glowing. The warning fits inside the start delay or cooldown. Set it to zero to skip the glow. **Recoil Distance** and **Recoil Duration** control the kick and return. **Recoil Curve** sets the fraction of travel over normalized time. The default peaks at 8% and eases back to rest over the remaining 92%. **Spark Count** sets the muzzle burst size.
+A coin breaks the cannon. Existing shots continue until impact, expiry or restart. Restart also restores the cannon and resets its timer and trigger.
+
 ## Start with an assembly
 
 Under `Prefabs/Environment/Assemblies`, find High Gallery and Vaulted Crossing in `Interiors`, Watch House and Lookout in `Buildings`, and Orchard Isle in `Floating Islands`. Place the root at walking height. Dimensions in the names describe the nominal footprint in metres. Trim, foliage and rocks can extend past the edge.

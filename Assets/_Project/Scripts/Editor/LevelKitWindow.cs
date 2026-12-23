@@ -20,7 +20,7 @@ namespace KineticRush.Editor
         private static readonly string[] s_categories =
         {
             "All", "Assemblies", "Buildings", "Towers", "Interiors", "Modular",
-            "Terrain", "Foliage", "Props", "Fixed", "Loose", "Suspended", "Effects"
+            "Terrain", "Foliage", "Props", "Hazards", "Fixed", "Loose", "Suspended", "Effects"
         };
 
         private readonly List<string> _paths = new();
@@ -76,6 +76,7 @@ namespace KineticRush.Editor
                 "Terrain" => Has("/Stones/") || Has("/Rocks/") || Has("Cliff") || Has("Mountain") || Has("/Terrain/") || Has("Island"),
                 "Foliage" => Has("/Foliage/") || Has("/Trees/") || Has("Ivy") || Has("Fern") || Has("Foliage/"),
                 "Props" => Has("/Props/") || Has("/Doodads/") || Has("/Decorations/"),
+                "Hazards" => Has(k_Environment + "Hazards/"),
                 "Effects" => Has("/VFX/") || Has("/Atmosphere/"),
                 _ => Has(k_Metal + category + "/")
             };

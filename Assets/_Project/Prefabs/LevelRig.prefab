@@ -340,15 +340,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3813150127385458910, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 2.397
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3813150127385458910, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.47
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3813150127385458910, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 2.1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3813150127385458910, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
       propertyPath: m_LocalRotation.w
@@ -383,8 +383,20 @@ PrefabInstance:
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
+      propertyPath: minSlideSpeed
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
+      propertyPath: slideFriction
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
       propertyPath: maxGroundSpeed
       value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
+      propertyPath: _slideStopSpeed
+      value: 12
       objectReference: {fileID: 0}
     - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
       propertyPath: gravityMultiplier
@@ -400,11 +412,35 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
       propertyPath: _downwardGravityContribution
-      value: 0
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
       propertyPath: _impulseCompensationDuration
       value: 0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
+      propertyPath: _slideFrictionCurve.m_Curve.Array.data[1].time
+      value: 5.7794433
+      objectReference: {fileID: 0}
+    - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
+      propertyPath: _slideFrictionCurve.m_Curve.Array.data[1].value
+      value: 36.465305
+      objectReference: {fileID: 0}
+    - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
+      propertyPath: _slideFrictionCurve.m_Curve.Array.data[1].inSlope
+      value: 21.521667
+      objectReference: {fileID: 0}
+    - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
+      propertyPath: _slideFrictionCurve.m_Curve.Array.data[0].outSlope
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
+      propertyPath: _slideFrictionCurve.m_Curve.Array.data[1].inWeight
+      value: 0.04707339
+      objectReference: {fileID: 0}
+    - target: {fileID: 6686463362321193023, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
+      propertyPath: _slideFrictionCurve.m_Curve.Array.data[1].outSlope
+      value: 21.521667
       objectReference: {fileID: 0}
     - target: {fileID: 7066648615307067331, guid: 5d74496f70dd0914c90fc9cf5afa62ae, type: 3}
       propertyPath: _muzzle
@@ -481,15 +517,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5191162765766845221, guid: c4894880a197ab04d9f986afcca25c30, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 2.397
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5191162765766845221, guid: c4894880a197ab04d9f986afcca25c30, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2.07
+      value: 1.6
       objectReference: {fileID: 0}
     - target: {fileID: 5191162765766845221, guid: c4894880a197ab04d9f986afcca25c30, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 2.1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5191162765766845221, guid: c4894880a197ab04d9f986afcca25c30, type: 3}
       propertyPath: m_LocalRotation.w
@@ -521,7 +557,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6620050481057281922, guid: c4894880a197ab04d9f986afcca25c30, type: 3}
       propertyPath: Lens.FarClipPlane
-      value: 325
+      value: 650
       objectReference: {fileID: 0}
     - target: {fileID: 6620050481057281922, guid: c4894880a197ab04d9f986afcca25c30, type: 3}
       propertyPath: Target.TrackingTarget
@@ -589,12 +625,72 @@ PrefabInstance:
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _slideColors._wood.a
+      value: 0.7254902
+      objectReference: {fileID: 0}
+    - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _slideColors._grass.a
+      value: 0.7254902
+      objectReference: {fileID: 0}
+    - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _slideColors._stone.b
+      value: 0.7328231
+      objectReference: {fileID: 0}
+    - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _slideColors._stone.g
+      value: 0.8150587
+      objectReference: {fileID: 0}
+    - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _slideColors._stone.r
+      value: 0.8679245
+      objectReference: {fileID: 0}
+    - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _slideColors._water.a
+      value: 0.7254902
+      objectReference: {fileID: 0}
+    - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _slideColors._metalDust.a
+      value: 0.7254902
+      objectReference: {fileID: 0}
+    - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _slideParticles._capacity
+      value: 248
+      objectReference: {fileID: 0}
+    - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _slideParticles._dustSize
+      value: 0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: _continuousForce._handScale
       value: 1.5
       objectReference: {fileID: 0}
     - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _slideColors._metalSparks.a
+      value: 0.7254902
+      objectReference: {fileID: 0}
+    - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _slideParticles._entryBurst
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: _continuousForce._targetScale
       value: 1.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _slideParticles._body._fleckSize
+      value: 0.034
+      objectReference: {fileID: 0}
+    - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _slideParticles._body._maxUpwardSpeed
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _slideParticles._body._minUpwardSpeed
+      value: 2.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 1479429769925019692, guid: d98e813529601c146a359f78f3d319f9, type: 3}
+      propertyPath: _slideParticles._body._particlesPerSecond
+      value: 40
       objectReference: {fileID: 0}
     - target: {fileID: 3854922216556653730, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: maxExtraFov
@@ -626,15 +722,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4967679454192085805, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 2.397
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4967679454192085805, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2.07
+      value: 1.6
       objectReference: {fileID: 0}
     - target: {fileID: 4967679454192085805, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 2.1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4967679454192085805, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: m_LocalRotation.w
@@ -666,7 +762,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6330527594039673627, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: far clip plane
-      value: 325
+      value: 650
       objectReference: {fileID: 0}
     - target: {fileID: 6897328371738319183, guid: d98e813529601c146a359f78f3d319f9, type: 3}
       propertyPath: m_Name

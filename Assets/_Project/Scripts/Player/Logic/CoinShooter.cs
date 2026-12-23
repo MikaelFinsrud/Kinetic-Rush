@@ -22,6 +22,7 @@ public sealed class CoinShooter : MonoBehaviour, IResettable
     private bool _shotQueued = false;
     private bool _shotHeld;
     private Coin _currentCoin;
+    private KineticPlayerMotor _motor;
 
     internal bool ShotHeld => _shotHeld;
 
@@ -30,6 +31,8 @@ public sealed class CoinShooter : MonoBehaviour, IResettable
     public float CooldownProgress => _shootCooldown > 0f
         ? 1f - Mathf.Clamp01((_nextShotTime - Time.time) / _shootCooldown)
         : 1f;
+
+    private void Awake() => TryGetComponent(out _motor);
 
     private void Update()
     {
@@ -40,7 +43,13 @@ public sealed class CoinShooter : MonoBehaviour, IResettable
         }
     }
 
-    public void Shoot() => _shotQueued = true;
+    public void Shoot()
+    {
+        if (_motor == null || !_motor.ControlsLocked)
+            _shotQueued = true;
+    }
+
+    internal void CancelShotRequest() => _shotQueued = false;
 
     private void OnDisable()
     {

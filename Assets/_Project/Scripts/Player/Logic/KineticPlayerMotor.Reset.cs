@@ -61,6 +61,8 @@ public partial class KineticPlayerMotor
     public void RestoreInitialState()
     {
         LockCursor();
+        _externalMotion = default;
         _state = _initial;
+        previousPortalCenter = null;
     }
 }

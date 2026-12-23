@@ -65,7 +65,7 @@ public sealed class SlideReleaseTests
 
             void Step(float height, bool held)
             {
-                body.position = Vector3.up * height;
+                player.transform.position = Vector3.up * height;
                 Physics.SyncTransforms();
                 var current = state.GetValue(motor);
                 state.FieldType.GetField("SlideHeld").SetValue(current, held);

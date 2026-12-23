@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74b0e068f20ce0343aab3b8b46794c7d, type: 3}
+  m_Name: BreakableStone
+  m_EditorClassIdentifier: Assembly-CSharp::CoinTargetDefinitionSO
+  displayName: Breakable Stone Wall
+  effects:
+  - {fileID: 11400000, guid: 032c707dc68cbb94a840ee038c29384e, type: 2}
+  requireAllEffectsApplicable: 1
+  sfx: {fileID: 0}
+  sfxVolume: 1
+  vfxPrefab: {fileID: 1458780993922858223, guid: 61545310223a34e24b058066a2d39897, type: 3}
+  disableAfterHit: 0

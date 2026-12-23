@@ -386,7 +386,8 @@ public sealed class PushPullTargetLockTests
             Assert.That(animator.GetCurrentAnimatorStateInfo(useLeft ? 0 : 1).IsName(pull ? "Pull" : "Push"), Is.True);
             Assert.That(animator.GetCurrentAnimatorStateInfo(useLeft ? 1 : 0).IsName("Idle"), Is.True);
 
-            var systems = hands.GetComponentsInChildren<ParticleSystem>();
+            var systems = Array.FindAll(hands.GetComponentsInChildren<ParticleSystem>(),
+                system => system.name is "Left Hand Sparks" or "Right Hand Sparks" or "Target Sparks");
             Assert.That(systems.Length, Is.EqualTo(3));
             Assert.That((float)Get(shake, "_startedAt"), Is.EqualTo(impulse ? Time.time : float.NegativeInfinity));
             var particles = new ParticleSystem.Particle[128];

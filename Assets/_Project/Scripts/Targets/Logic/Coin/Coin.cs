@@ -198,7 +198,15 @@ public sealed class Coin : MonoBehaviour, IResettable
             rayHit: null // no raycast here
         );
 
-        target.TryHit(in ctx);
+        if (target.TryHit(in ctx) && !target.gameObject.activeSelf && target.TryGetComponent<IBreakable>(out _))
+        {
+            // Consume the shot without pinning the coin to a surface that just disappeared.
+            _rb.linearVelocity = Vector3.zero;
+            _rb.angularVelocity = Vector3.zero;
+            _impactNormal = Vector3.zero;
+            _settleOnImpact = false;
+            _reactionQueued = false;
+        }
 
         return true;
     }

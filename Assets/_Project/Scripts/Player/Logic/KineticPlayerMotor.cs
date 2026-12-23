@@ -12,6 +12,13 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
 {
     public static KineticPlayerMotor Instance { get; private set; }
     public Vector3 Velocity => _rb != null ? _rb.linearVelocity : Vector3.zero;
+    public bool ControlsLocked => _externalMotion.ControlsLocked(Time.fixedTimeAsDouble);
+
+    // World-space m/s once, or m/s² submitted once per physics step.
+    public void AddVelocityChange(Vector3 change) => _externalMotion.AddVelocityChange(change);
+    public void AddAcceleration(Vector3 acceleration) => _externalMotion.AddAcceleration(acceleration);
+    public void LockControls(float seconds) => _externalMotion.LockControls(Time.fixedTimeAsDouble, seconds);
+
     public event System.Action OnMovement;
     public bool Sliding => _state.IsSliding;
     public bool SlidingOnGround => _state.IsSliding && _state.IsGrounded;
@@ -115,6 +122,7 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
 
     // Ground state
     private bool _isOnSteepSlope;
+    private ExternalMotion _externalMotion;
 
     private Rigidbody _rb;
     private CapsuleCollider _capsule;
@@ -178,6 +186,7 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
             _inputManager.OnSlideActionStopped -= QueueSlideRelease;
         }
         _inputManager = null;
+        _externalMotion = default;
         _state.PowerGravity = default;
         ClearInput();
         _state.SlideBufferTimer = 0f;
@@ -195,10 +204,11 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
         _inputManager.OnSlideActionStopped += QueueSlideRelease;
     }
 
-    private void QueueJump() => _state.JumpQueued = true;
+    private void QueueJump() => _state.JumpQueued = !ControlsLocked;
 
     private void QueueSlide()
     {
+        if (ControlsLocked) return;
         _state.SlidePressed = true;
         _state.SlideReleased = false;
         _state.SlideBufferTimer = slideBufferTime;
@@ -213,6 +223,7 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
 
     private void Update()
     {
+        CheckPortal();
         if (Time.timeScale == 0f)
             return;
 
@@ -222,7 +233,8 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
 
     private void FixedUpdate()
     {
-        if (_state.MoveInput.sqrMagnitude > 0.0001f)
+        CheckPortal();
+        if (!ControlsLocked && _state.MoveInput.sqrMagnitude > 0.0001f)
             OnMovement?.Invoke();
 
         _state.SlideHeld = _inputManager?.IsSlidingHeld() ?? false;
@@ -320,6 +332,28 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
 
         UpdateCoyoteTimer(velocity);
 
+        if (ControlsLocked)
+        {
+            // Coast through paralysis. Keep gravity and the collision solver, skip
+            // steering, friction, buffered actions and ground-plane snapping.
+            _state.MoveInput = default;
+            _state.SlideBufferTimer = 0f;
+            _state.SlideReleaseTimer = 0f;
+            if (_state.IsCrouching && !_state.IsSliding && !_state.SlideHeld)
+                TryStandUp();
+            velocity += Physics.gravity * (gravityMultiplier * Time.fixedDeltaTime);
+        }
+        else
+        {
+            ApplyControlledMovement(ref velocity);
+        }
+
+        // Apply launches after ground projection so an upward impulse survives.
+        _rb.linearVelocity = velocity + _externalMotion.Consume(Time.fixedDeltaTime);
+    }
+
+    private void ApplyControlledMovement(ref Vector3 velocity)
+    {
         HandleSlideCrouch(ref velocity);
 
         bool inSlideGrace = _state.SlideReleaseTimer > 0.00001f;
@@ -401,8 +435,6 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
         {
             ConstrainVelocityToGroundPlane(ref velocity);
         }
-
-        _rb.linearVelocity = velocity;
     }
 
     private void UpdateCoyoteTimer(Vector3 velocity)

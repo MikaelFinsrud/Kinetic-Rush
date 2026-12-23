@@ -40,6 +40,7 @@ Never use generative AI to create or edit game assets or promotional content, in
 The existing AI-generated Sky Ruins panorama in Level01 may remain temporarily. Do not reuse it in new levels or marketing. Replace it before Steam submission.
 
 1. First, look for a suitable asset already in the Kinetic Rush project and reuse it when available.
+   For sound effects, always search `C:\Users\mikae\Desktop\Gamedev\Sound` recursively before sourcing any new clip elsewhere. Verify licensing and human authorship before importing. Copy only the needed clips into `Assets/_Project/Audio/SFX/<sound type>/` and leave the library originals untouched. Group clips by what they sound like, regardless of source pack or editing tool. Record source and attribution separately.
 2. If the project has no suitable match, check the Unity Asset Store. Get approval before purchasing or importing an external package.
 3. If neither source has a suitable match, flag the gap for the developer to create or source the asset.
 
