@@ -27,6 +27,7 @@ public sealed class PlayerOverdrive : MonoBehaviour, IResettable
     [SerializeField, Range(0f, 1f)] private float _slideFrictionReduction = 0.75f;
     [Tooltip("Percent of maximum energy added on activation, capped at full.")]
     [SerializeField, Range(0f, 100f)] private float _energyResetPercent = 100f;
+    [SerializeField, Range(0f, 1f)] private float _energyCostReduction = 0.5f;
 
     private KineticPlayerMotor _motor;
     private PlayerEnergy _energy;
@@ -39,6 +40,7 @@ public sealed class PlayerOverdrive : MonoBehaviour, IResettable
     internal float AirFactor => Active ? 1f - _airFrictionReduction : 1f;
     internal float SlideFactor => Active ? 1f - _slideFrictionReduction : 1f;
     internal float RangeFactor => Active ? _pushPullRangeMultiplier : 1f;
+    internal float EnergyUsageFactor => Active ? 1f - _energyCostReduction : 1f;
     internal float ForceFactor(bool pull) => Active ? (pull ? _pullMultiplier : _pushMultiplier) : 1f;
 
     private void OnValidate()

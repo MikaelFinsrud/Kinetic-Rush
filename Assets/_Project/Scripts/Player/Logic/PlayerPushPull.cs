@@ -51,6 +51,8 @@ public class PlayerPushPull : MonoBehaviour, IResettable
     private KineticPlayerMotor _motor;
     private PlayerOverdrive _overdrive;
     private float EffectiveRange => _overdrive ? maxRange * _overdrive.RangeFactor : maxRange;
+    private float EffectiveImpulseCost => _overdrive ? _bigImpulseCost * _overdrive.EnergyUsageFactor : _bigImpulseCost;
+    private float EffectiveContinousCost => _overdrive ? _continuousCostPerSecond * _overdrive.EnergyUsageFactor : _continuousCostPerSecond;
     private CoinShooter _coinShooter;
     private PushPullAimLine _aimLine;
 
@@ -145,7 +147,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
             return;
         }
 
-        if (_coinShooter != null && _coinShooter.ConsumeShotRequest() && energy.TrySpendInstant(_bigImpulseCost))
+        if (_coinShooter != null && _coinShooter.ConsumeShotRequest() && energy.TrySpendInstant(EffectiveImpulseCost))
         {
             _pushHeld = _pullHeld = false;
             Coin coin = _coinShooter.SpawnCoin();
@@ -347,12 +349,12 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         Vector3 dir = CalculateTargetDir(_currentTarget);
 
         // A successful impulse takes priority over held input for this physics step.
-        if (_pushPressedThisFrame && _currentTarget.CanReceivePushImpulse && energy.TrySpendInstant(_bigImpulseCost))
+        if (_pushPressedThisFrame && _currentTarget.CanReceivePushImpulse && energy.TrySpendInstant(EffectiveImpulseCost))
         {
             PushImpulse(dir);
             return;
         }
-        if (_pullPressedThisFrame && _currentTarget.CanReceivePullImpulse && energy.TrySpendInstant(_bigImpulseCost))
+        if (_pullPressedThisFrame && _currentTarget.CanReceivePullImpulse && energy.TrySpendInstant(EffectiveImpulseCost))
         {
             if (_isPushing)
             {
@@ -398,7 +400,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         else if (!isPull && _isPulling)
             StopPulling();
 
-        float fraction = energy.SpendContinuous(_continuousCostPerSecond, Time.fixedDeltaTime);
+        float fraction = energy.SpendContinuous(EffectiveContinousCost, Time.fixedDeltaTime);
         if (fraction <= 0f)
         {
             if (isPull && _isPulling)
