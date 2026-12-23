@@ -9,6 +9,8 @@ public class InputManager : MonoBehaviour
     public event Action OnJumpActionPerformed;
     public event Action OnSlideActionStarted;
     public event Action OnSlideActionStopped;
+    public event Action OnOverdrivePerformed;
+    public string OverdriveKey { get; private set; }
 
     private PlayerInputActions _playerInputActions;
 
@@ -24,11 +26,16 @@ public class InputManager : MonoBehaviour
 
         _playerInputActions = new PlayerInputActions();
         _playerInputActions.Player.Enable();
+        var overdrive = _playerInputActions.Player.Overdrive;
+        OverdriveKey = overdrive.GetBindingDisplayString(0).ToUpperInvariant();
+        overdrive.performed += OverdrivePerformed;
 
         _playerInputActions.Player.Jump.performed += JumpPerformed;
         _playerInputActions.Player.Slide.performed += SlidePerformed;
         _playerInputActions.Player.Slide.canceled += SlideCanceled;
     }
+
+    private void OverdrivePerformed(InputAction.CallbackContext context) => OnOverdrivePerformed?.Invoke();
 
     private void JumpPerformed(InputAction.CallbackContext context)
     {
@@ -40,6 +47,7 @@ public class InputManager : MonoBehaviour
         if (_playerInputActions != null)
         {
             _playerInputActions.Player.Jump.performed -= JumpPerformed;
+            _playerInputActions.Player.Overdrive.performed -= OverdrivePerformed;
             _playerInputActions.Player.Slide.performed -= SlidePerformed;
             _playerInputActions.Player.Slide.canceled -= SlideCanceled;
             _playerInputActions.Player.Disable();

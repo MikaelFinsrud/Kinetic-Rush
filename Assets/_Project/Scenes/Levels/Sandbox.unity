@@ -5786,109 +5786,33 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _arcReach
-      value: 0.12
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _arcWidth
-      value: 0.04
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _boltWidth
-      value: 0.4
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _reachTime
-      value: 0.07
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _refreshHz
-      value: 18
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _arcsPerArm
-      value: 7
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _fingerCurl
-      value: 1.35
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _returnTime
-      value: 0.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _strikeTime
-      value: 0.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _arcsPerHand
-      value: 7
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _armArcScale
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _strikeWidth
-      value: 1.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _armBoltScale
-      value: 0.7
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _blinkOpacity
-      value: 0.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _blinkDuration
-      value: 0.13
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _freezeDuration
-      value: 0.08
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _gloveClearance
-      value: 0.0417
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _widthVariation
-      value: 0.95
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _lengthVariation
-      value: 0.95
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _pullSpark._volume
-      value: 0.35
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _pushSpark._volume
-      value: 0.2
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _activation._volume
-      value: 0.25
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _electricityLoop._clip
-      value: 
-      objectReference: {fileID: 8300000, guid: a6f24fc12981b1049aa963841d790363, type: 3}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _electricityLoop._pitch
-      value: 0.7
-      objectReference: {fileID: 0}
-    - target: {fileID: 4158660877707678876, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
-      propertyPath: _electricityLoop._volume
-      value: 0.02
-      objectReference: {fileID: 0}
     - target: {fileID: 4522597341674152115, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
       propertyPath: m_Name
       value: LevelRig
+      objectReference: {fileID: 0}
+    - target: {fileID: 5804674285039902195, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
+      propertyPath: _maxVelocity
+      value: 40
+      objectReference: {fileID: 0}
+    - target: {fileID: 5804674285039902195, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
+      propertyPath: _maxFillPerSecond
+      value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 5804674285039902195, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
+      propertyPath: _maxDrainPerSecond
+      value: 60
+      objectReference: {fileID: 0}
+    - target: {fileID: 5804674285039902195, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
+      propertyPath: _startFillPerSecond
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5804674285039902195, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
+      propertyPath: _startDrainPerSecond
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 5804674285039902195, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
+      propertyPath: _startFillupVelocity
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 6232264925780932502, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
       propertyPath: m_LocalPosition.x

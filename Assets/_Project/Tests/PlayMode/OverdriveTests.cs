@@ -12,6 +12,81 @@ public sealed class OverdriveTests
     private const BindingFlags k_Private = BindingFlags.NonPublic | BindingFlags.Instance;
 
     [Test]
+    public void VerticalSpeedUnlocksOneTimedBoostAndRestartClearsIt()
+    {
+        var rig = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/LevelRig.prefab"));
+        try
+        {
+            Component Part(string name) => rig.GetComponentInChildren(Type.GetType(name + ", Assembly-CSharp", true));
+            var power = Part("PlayerOverdrive");
+            var input = Part("InputManager");
+            var hud = Part("MomentumMeterUI");
+            var key = (Behaviour)new SerializedObject(hud).FindProperty("_key").objectReferenceValue;
+            var fx = Part("OverdriveVfx");
+            var energy = Part("PlayerEnergy");
+            var body = power.GetComponent<Rigidbody>();
+            var pushPull = Part("PlayerPushPull");
+            float range = new SerializedObject(pushPull).FindProperty("maxRange").floatValue;
+            var camera = rig.transform.Find("Main Camera").GetComponent<Camera>();
+            var metal = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            metal.transform.SetParent(rig.transform);
+            metal.transform.position = camera.transform.position + camera.transform.forward * (range * 1.25f);
+            metal.layer = LayerMask.NameToLayer("PushPullGround");
+            metal.AddComponent(Type.GetType("PushPullTarget, Assembly-CSharp", true));
+            Physics.SyncTransforms();
+            bool CanReach() => (bool)pushPull.GetType().GetMethod("TryGetBestTarget").Invoke(pushPull, new object[] { null });
+            object Read(Component c, string name) => c.GetType().GetProperty(name,
+                k_Private | BindingFlags.Public).GetValue(c);
+            void Tick() => power.GetType().GetMethod("FixedUpdate", k_Private).Invoke(power, null);
+            void Press() => input.GetType().GetMethod("OverdrivePerformed", k_Private).Invoke(input, new object[] { null });
+            void Draw() => hud.GetType().GetMethod("LateUpdate", k_Private).Invoke(hud, null);
+            void Charge()
+            {
+                body.linearVelocity = Vector3.up * 50f;
+                for (int i = 0; i < 500 && !(bool)Read(power, "Ready"); i++) Tick();
+                body.linearVelocity = Vector3.zero;
+                Tick();
+                Draw();
+            }
+
+            Press();
+            Assert.That(Read(power, "Active"), Is.False);
+            Charge();
+            Assert.That(CanReach(), Is.False);
+            Assert.That(key.enabled, Is.True);
+            Assert.That(Read(key, "text"), Is.EqualTo(Read(input, "OverdriveKey")));
+            energy.GetType().GetMethod("TrySpendInstant").Invoke(energy, new object[] { 30f });
+            Press();
+            Draw();
+            Assert.That(key.enabled, Is.False);
+            Assert.That(Read(fx, "IsActive"), Is.True);
+            Assert.That(CanReach(), Is.True);
+            Assert.That(Read(energy, "Current"), Is.EqualTo(Read(energy, "Max")));
+            Assert.That((float)Read(power, "AirFactor"), Is.LessThan(1f));
+            Assert.That((float)Read(power, "SlideFactor"), Is.LessThan(1f));
+            foreach (bool pull in new[] { false, true })
+                Assert.That((float)power.GetType().GetMethod("ForceFactor", k_Private)
+                    .Invoke(power, new object[] { pull }), Is.GreaterThan(1f));
+            for (int i = 0; i < 1000 && (bool)Read(power, "Active"); i++) Tick();
+            Assert.That(Read(power, "Fill"), Is.EqualTo(0f));
+            Assert.That(Read(fx, "IsActive"), Is.False);
+            Assert.That(Read(power, "SlideFactor"), Is.EqualTo(1f));
+            Assert.That(CanReach(), Is.False);
+            Charge();
+            Press();
+            float before = Time.timeScale;
+            fx.GetType().GetField("_activatedAt", k_Private).SetValue(fx, Time.time - 0.23f);
+            fx.GetType().GetMethod("LateUpdate", k_Private).Invoke(fx, null);
+            Assert.That(Time.timeScale, Is.Zero);
+            power.GetType().GetMethod("RestoreInitialState").Invoke(power, null);
+            Assert.That(Time.timeScale, Is.EqualTo(before));
+            Assert.That(Read(power, "Fill"), Is.EqualTo(0f));
+            Assert.That(Read(fx, "IsActive"), Is.False);
+        }
+        finally { Object.DestroyImmediate(rig); }
+    }
+
+    [Test]
     public void CatchRestoresArmAndPowerBoltsReverseBetweenGestures()
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/LevelRig.prefab");
@@ -189,8 +264,8 @@ public sealed class OverdriveTests
         }
         finally
         {
-            Object.Destroy(rig);
-            Object.Destroy(metal);
+            Object.DestroyImmediate(rig);
+            Object.DestroyImmediate(metal);
         }
     }
 }

@@ -7,7 +7,6 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class OverdriveVfx : MonoBehaviour
 {
-    [SerializeField] private KeyCode _toggleKey = KeyCode.Q;
     [Header("Overdrive audio")]
     [SerializeField] private OverdriveSound _activation = new OverdriveSound(0.45f);
     [SerializeField] private OverdriveSound _electricityLoop = new OverdriveSound(0.08f);
@@ -178,8 +177,6 @@ public sealed class OverdriveVfx : MonoBehaviour
         if (IsActive) _electricityLoop.ApplyMix();
         _reach.Restore();
         if (_impacted && (_freezing || _blink.enabled)) UpdateImpact();
-        if ((Time.timeScale > 0f || _freezing) && Input.GetKeyDown(_toggleKey))
-            SetActive(!IsActive);
     }
 
     public void SetActive(bool active)

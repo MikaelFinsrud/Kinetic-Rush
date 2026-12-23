@@ -49,6 +49,8 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
     private Camera _playerCamera;
     private KineticPlayerMotor _motor;
+    private PlayerOverdrive _overdrive;
+    private float EffectiveRange => _overdrive ? maxRange * _overdrive.RangeFactor : maxRange;
     private CoinShooter _coinShooter;
     private PushPullAimLine _aimLine;
 
@@ -91,6 +93,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
         Instance = this;
         TryGetComponent(out _motor);
+        TryGetComponent(out _overdrive);
         TryGetComponent(out _coinShooter);
 
         if (_playerCamera == null)
@@ -247,7 +250,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
         Ray ray = new Ray(_playerCamera.transform.position, _playerCamera.transform.forward);
 
         int count = Physics.RaycastNonAlloc(
-            ray, _hits, maxRange, interactableMask, QueryTriggerInteraction.Collide);
+            ray, _hits, EffectiveRange, interactableMask, QueryTriggerInteraction.Collide);
 
         if (count <= 0) return false;
 
@@ -291,8 +294,9 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
     private bool IsTargetInRange(PushPullTarget target)
     {
+        float range = EffectiveRange;
         return target != null && target.isActiveAndEnabled && playerRb != null
-            && (target.AimPoint - playerRb.worldCenterOfMass).sqrMagnitude <= maxRange * maxRange;
+            && (target.AimPoint - playerRb.worldCenterOfMass).sqrMagnitude <= range * range;
     }
 
     private void UpdateTarget()
@@ -430,6 +434,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
     private void ApplyForce(PushPullTarget target, Vector3 dirPlayerToTarget, bool isPull, float forceStrength,
         ForceMode forceMode, bool onlyPlayer = false, bool redirectMomentum = false)
     {
+        if (_overdrive) forceStrength *= _overdrive.ForceFactor(isPull);
         Vector3 playerDir = isPull ? dirPlayerToTarget : -dirPlayerToTarget;
         Vector3 targetDir = isPull ? -dirPlayerToTarget : dirPlayerToTarget;
         Vector3 redirectDirection = redirectMomentum ? playerDir : Vector3.zero;
@@ -631,7 +636,7 @@ public class PlayerPushPull : MonoBehaviour, IResettable
 
         Gizmos.color = Color.yellow;
         Gizmos.DrawLine(_playerCamera.transform.position,
-                        _playerCamera.transform.position + _playerCamera.transform.forward * maxRange);
+                        _playerCamera.transform.position + _playerCamera.transform.forward * EffectiveRange);
     }
 #endif
 

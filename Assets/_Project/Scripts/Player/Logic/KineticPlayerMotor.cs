@@ -127,6 +127,8 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
     private Rigidbody _rb;
     private CapsuleCollider _capsule;
     private InputManager _inputManager;
+    private PlayerOverdrive _overdrive;
+    private float AirFactor => _overdrive ? _overdrive.AirFactor : 1f;
 
 
     private void Awake()
@@ -140,6 +142,7 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
         Instance = this;
 
         _rb = GetComponentInParent<Rigidbody>();
+        TryGetComponent(out _overdrive);
         _capsule = GetComponentInParent<CapsuleCollider>();
 
         _rb.useGravity = false;      // we apply gravity manually
@@ -382,7 +385,7 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
             float compensation = _gravityCompensation
                 * _state.PowerGravity.Weight(Time.fixedTimeAsDouble, _gravityRecoveryDuration);
             // Independent horizontal and falling drag would bend a diagonal launch.
-            ApplyHorizontalFriction(ref velocity, airFriction * (1f - compensation), 10f);
+            ApplyHorizontalFriction(ref velocity, airFriction * AirFactor * (1f - compensation), 10f);
 
             if (!_isOnSteepSlope)
             {
@@ -609,7 +612,7 @@ public partial class KineticPlayerMotor : MonoBehaviour, IResettable
     private void ApplyExtraGravity(ref Vector3 velocity, float compensation)
     {
         Vector3 gravity = Physics.gravity * gravityMultiplier;
-        Vector3 normal = GravityStep.Apply(velocity, gravity, linearGravityDrag, Time.fixedDeltaTime);
+        Vector3 normal = GravityStep.Apply(velocity, gravity, linearGravityDrag * AirFactor, Time.fixedDeltaTime);
         Vector3 assisted = _state.PowerGravity.HelpfulGravity(gravity, _downwardGravityContribution);
         velocity = Vector3.Lerp(normal, velocity + assisted * Time.fixedDeltaTime, compensation);
     }
