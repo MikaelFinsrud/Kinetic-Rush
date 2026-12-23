@@ -5795,8 +5795,16 @@ PrefabInstance:
       value: 40
       objectReference: {fileID: 0}
     - target: {fileID: 5804674285039902195, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
+      propertyPath: _pullMultiplier
+      value: 1.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 5804674285039902195, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
+      propertyPath: _pushMultiplier
+      value: 1.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 5804674285039902195, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
       propertyPath: _maxFillPerSecond
-      value: 15
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 5804674285039902195, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
       propertyPath: _maxDrainPerSecond
@@ -5857,6 +5865,18 @@ PrefabInstance:
     - target: {fileID: 6232264925780932502, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6815993449897691342, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
+      propertyPath: baseImpulseStrength
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 6815993449897691342, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
+      propertyPath: pushPullSoftCapSpeed
+      value: 40
+      objectReference: {fileID: 0}
+    - target: {fileID: 6815993449897691342, guid: c854d2e1ab18fca4999afd76a28d6ac2, type: 3}
+      propertyPath: continuousAccelStrength
+      value: 5
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
