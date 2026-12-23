@@ -35,7 +35,9 @@ internal sealed class PushPullHand
         UpdateVisibility();
     }
 
-    private bool Accepts(bool pull) => _role == Role.Both || _role == (pull ? Role.Pull : Role.Push);
+    internal Transform Knuckle => _knuckle;
+    internal bool Visible => !_hidden;
+    internal bool Accepts(bool pull) => _role == Role.Both || _role == (pull ? Role.Pull : Role.Push);
 
     internal void Begin(bool pull, bool impulse, float burst, float waveRadius, float duration)
     {

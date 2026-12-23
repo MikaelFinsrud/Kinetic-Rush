@@ -172,6 +172,7 @@ GameObject:
   - component: {fileID: 6174472934947920407}
   - component: {fileID: 4605454369862724742}
   - component: {fileID: 1479429769925019692}
+  - component: {fileID: 399488495197124762}
   m_Layer: 0
   m_Name: Hands
   m_TagString: Untagged
@@ -524,6 +525,73 @@ MonoBehaviour:
   _slideEntry: {fileID: 8300000, guid: de6f0ad982817494c87d8db8f79195e3, type: 3}
   _slideLoop: {fileID: 8300000, guid: 85b67cf400a7a6247a63a56911c962c8, type: 3}
   _slideExit: {fileID: 8300000, guid: 12789dfcce36ce544bd45ae05123fb2e, type: 3}
+--- !u!114 &399488495197124762
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6129641551362583806}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbd36724704c16b47bc00505718a5fd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OverdriveVfx
+  _toggleKey: 113
+  _activation:
+    _clip: {fileID: 8300000, guid: cc36f3e9d32f2b14d83d75e93a7ab1cb, type: 3}
+    _volume: 0.45
+    _pitch: 1
+  _electricityLoop:
+    _clip: {fileID: 8300000, guid: 3c60b68208acdbf4291246acbe74fb4a, type: 3}
+    _volume: 0.08
+    _pitch: 1
+  _pushSpark:
+    _clip: {fileID: 8300000, guid: a1a0c9b74322d864691a28badbb41ec2, type: 3}
+    _volume: 0.16
+    _pitch: 1
+  _pullSpark:
+    _clip: {fileID: 8300000, guid: ce9e73bfc01f3a74daefe63e3e5f9443, type: 3}
+    _volume: 0.16
+    _pitch: 1
+  _lightningShader: {fileID: 4800000, guid: 3e86cd197e5f1714593854621a49dcc1, type: 3}
+  _worldCamera: {fileID: 6330527594039673627}
+  _handsCamera: {fileID: 102814797105692994}
+  _idle: {r: 1, g: 0.79, b: 0.015, a: 1}
+  _push: {r: 1, g: 0.035, b: 0.012, a: 1}
+  _pull: {r: 0.015, g: 0.24, b: 1, a: 1}
+  _refreshHz: 24
+  _roughness: 0.15
+  _arcsPerHand: 5
+  _arcsPerArm: 5
+  _armArcScale: 0.85
+  _arcWidth: 0.019
+  _arcReach: 0.115
+  _lengthVariation: 0.76
+  _widthVariation: 0.72
+  _gloveClearance: 0.008
+  _branchWidth: 0.55
+  _glowIntensity: 0.12
+  _glowRange: 0.38
+  _glowFlicker: 0.12
+  _raisedWrist: {x: 0.065, y: 0.065, z: 0.6}
+  _inwardSweep: 0.095
+  _fingerSpread: 12
+  _fingerCurl: 1
+  _reachTime: 0.22
+  _strikeTime: 0.14
+  _gripHold: 0.065
+  _returnTime: 0.21
+  _skyHeight: 4
+  _strikeWidth: 0.085
+  _armBoltScale: 0.65
+  _freezeDuration: 0.045
+  _blinkDuration: 0.115
+  _blinkOpacity: 0.24
+  _blinkColor: {r: 1, g: 0.94, b: 0.68, a: 1}
+  _boltWidth: 0.062
+  _travelTime: 0.085
+  _minimumHold: 0.11
 --- !u!1 &6897328371738319183
 GameObject:
   m_ObjectHideFlags: 0

@@ -43,6 +43,15 @@ public class PlayerPushPullVisualSound : MonoBehaviour
     private bool _sustaining;
     private float _fadeUntil;
 
+    internal PushPullHand LeftHand => _leftHand;
+    internal PushPullHand RightHand => _rightHand;
+    internal PushPullTarget EffectTarget => _target;
+    internal bool Pulling => _pull;
+    internal bool Sustaining => _sustaining;
+    internal event System.Action<bool> ImpulsePlayed;
+    internal float GestureStart { get; private set; }
+    internal Vector3 Contact { get; private set; }
+
     private void Awake()
     {
         if (playerPushPull) playerPushPull.TryGetComponent(out _motor);
@@ -95,12 +104,12 @@ public class PlayerPushPullVisualSound : MonoBehaviour
             return;
         }
 
-        Vector3 contact = _target.GetSparkPosition(transform.position);
+        Contact = _target.GetSparkPosition(transform.position);
         float radius = _target.Kind == PushPullTarget.TargetKind.Coin ? _targetRadius * 0.35f : _targetRadius;
         if (_targetSparks == null)
             return;
 
-        _targetSparks.Place(contact, transform.rotation, radius);
+        _targetSparks.Place(Contact, transform.rotation, radius);
         _leftHand.UpdateSparks(_pull, _sustaining, transform, _handRadius, _continuousForce);
         _rightHand.UpdateSparks(_pull, _sustaining, transform, _handRadius, _continuousForce);
         if (_sustaining)
@@ -140,6 +149,8 @@ public class PlayerPushPullVisualSound : MonoBehaviour
 
     private void PlayFeedback(bool pull, bool isImpulse, AudioSource audioSource)
     {
+        if (!_sustaining || _pull != pull || _target != playerPushPull.CurrentTarget || isImpulse)
+            GestureStart = Time.time;
         _pull = pull;
         handAnimator.SetFloat(pull ? s_pullSpeed : s_pushSpeed, pull ? _pullSpeed : _pushSpeed);
         _target = playerPushPull.CurrentTarget;
@@ -152,6 +163,7 @@ public class PlayerPushPullVisualSound : MonoBehaviour
         {
             audioSource.pitch = Random.Range(1.4f, 1.7f);
             audioSource.Play();
+            ImpulsePlayed?.Invoke(pull);
         }
     }
 }
